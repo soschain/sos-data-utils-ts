@@ -35,6 +35,18 @@ test('projects only the requested and consented sections with audit decisions',(
   assert.equal(result.evaluations.length,2)
   assert.equal(result.evaluations[0].winningRules.length,1)
 })
+test('matches country consent in its subdivisions and keeps a subdivision grant exact', () => {
+  const evaluate = (grant, jurisdiction) => smart.deriveGrantedSmartScopes(
+    [rule({ [ClaimConsent.actorIdentifier]: grant })], input({ actor: { actorKind: 'professional', jurisdiction } }),
+  ).decision
+  assert.equal(evaluate('CA', 'CA-BC'), 'granted')
+  assert.equal(evaluate('CA', 'US-WA'), 'denied')
+  assert.equal(evaluate('urn:iso:3166-2:CA-BC', 'CA-BC'), 'granted')
+  assert.equal(evaluate('urn:iso:3166-2:CA-BC', 'CA-ON'), 'denied')
+  assert.equal(evaluate('urn:iso:3166-2:CA-BC', 'CA'), 'denied')
+  assert.equal(evaluate('urn:iso:3166-2:CA-BC:extra', 'CA-BC'), 'denied')
+  assert.equal(evaluate('CA', 'urn:iso:3166-2:CA-BC:extra'), 'denied')
+})
 test('WHO SMART ISCO URI and persisted aliases match in either direction without broadening codes',()=>{
   for(const [stored,requested] of [[`${Isco08CodingSystem}|2261`,role],[role,`${Isco08CodingSystem}|2261`],['org.ilo.isco|2261',role],['org.ilo.isco-08|2261',role]]) {
     assert.equal(smart.deriveGrantedSmartScopes([rule({[ClaimConsent.actorRole]:stored})],input({actorRole:requested})).decision,'granted')

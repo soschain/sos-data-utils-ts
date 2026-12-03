@@ -14,6 +14,7 @@ import type {
 } from './consent-access.js';
 import { ClaimConsent, ConsentStatuses, type ConsentRule } from 'fhir-data-utils-ts';
 import { isIsco08CodingSystem } from 'antifraud-data-utils-ts';
+import { jurisdictionGrantCovers } from './professional-access-policy.js';
 
 /**
  * Legacy structured actor selector kept for backwards compatibility while the
@@ -377,7 +378,7 @@ function normalizeJurisdiction(value: string): string {
   if (isoStd) return isoStd[1].toUpperCase();
   const isoSubdivision = trimmed.match(/^urn:iso:3166-2:([a-z]{2}-[a-z0-9]{1,3})$/i);
   if (isoSubdivision) return isoSubdivision[1].toUpperCase();
-  const iso = trimmed.match(/^urn:iso:3166(?:-2)?:([a-z]{2})(?:[-:].*)?$/i);
+  const iso = trimmed.match(/^urn:iso:3166:([a-z]{2})$/i);
   if (iso) return iso[1].toUpperCase();
   return trimmed.toUpperCase();
 }
@@ -522,11 +523,12 @@ export function normalizeConsentTarget(
       isPhoneExtension: true,
     };
   }
-  if (parsed?.kind === 'country') {
+  const jurisdiction = normalizeJurisdiction(parsed?.kind === 'country' ? parsed.value : raw);
+  if (/^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/.test(jurisdiction)) {
     return {
       raw,
       kind: 'jurisdiction',
-      canonicalValue: normalizeJurisdiction(parsed.value),
+      canonicalValue: jurisdiction,
       isDirectTarget: false,
       isOrganizationTarget: false,
       isJurisdictionTarget: true,
@@ -560,18 +562,6 @@ export function normalizeConsentTarget(
     };
   }
 
-  const jurisdiction = normalizeJurisdiction(raw);
-  if (/^[A-Z]{2}$/.test(jurisdiction)) {
-    return {
-      raw,
-      kind: 'jurisdiction',
-      canonicalValue: jurisdiction,
-      isDirectTarget: false,
-      isOrganizationTarget: false,
-      isJurisdictionTarget: true,
-      isPhoneExtension: false,
-    };
-  }
 
   return {
     raw,
@@ -854,7 +844,8 @@ function resolveRuleMatch(
     if (actor.organizationTargets.some((target: NormalizedConsentTarget) => target.canonicalValue === normalized.canonicalValue)) {
       return { matchKind: 'organization', target: normalized, precedenceBase: 20 };
     }
-    if (actor.jurisdictionTargets.some((target: NormalizedConsentTarget) => target.canonicalValue === normalized.canonicalValue)) {
+    if (normalized.isJurisdictionTarget && actor.jurisdictionTargets.some(target =>
+      target.isJurisdictionTarget && jurisdictionGrantCovers(normalized.canonicalValue, target.canonicalValue))) {
       return { matchKind: 'jurisdiction', target: normalized, precedenceBase: 30 };
     }
   }

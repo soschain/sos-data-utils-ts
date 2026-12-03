@@ -3,6 +3,13 @@
 
 ## Unreleased
 
+- Apply country-scoped SMART consent in its subdivisions. Keep subdivision
+  consent scoped to that exact subdivision.
+- Define the incident-device Observation capture and read contract for SOS
+  gateways and portals. Capture uses the shared heart-rate claim builder and
+  leaves the acting profile and grant to the trusted transport.
+  Use one synthetic linked device in the enrollment, capture and withdrawal examples.
+
 - Add shared mobility device profiles with separate interfaces and timed
   links to a person, animal or place.
 

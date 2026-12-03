@@ -223,6 +223,10 @@
       "types": "./dist/jurisdictional-identifier-types.d.ts",
       "default": "./dist/jurisdictional-identifier-types.js"
     },
+    "./incident-device-observation": {
+      "types": "./dist/incident-device-observation.d.ts",
+      "default": "./dist/incident-device-observation.js"
+    },
     "./location-proximity": {
       "types": "./dist/location-proximity.d.ts",
       "default": "./dist/location-proximity.js"
