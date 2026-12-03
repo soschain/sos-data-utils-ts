@@ -1,7 +1,7 @@
 <!-- Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0. -->
 # Changelog
 
-## Unreleased
+## 0.8.9 - 2026-12-03
 
 - Apply country-scoped SMART consent in its subdivisions. Keep subdivision
   consent scoped to that exact subdivision.
