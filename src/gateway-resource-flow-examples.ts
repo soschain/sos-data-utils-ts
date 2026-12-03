@@ -7,6 +7,7 @@ import * as shared from './gateway-flow-examples.js'
 import {buildIndividualDidWeb,buildProfessionalDidWeb} from './hosted-did.js'
 import {buildInterTenantAccessContractCredential} from './inter-tenant-access-contract.js'
 import {buildSubjectIdentityBindingCredential} from './subject-identity-binding.js'
+import {buildIncidentDeviceCapture, type IncidentDeviceRead} from './incident-device-observation.js'
 import {SchemaOrgPersonClaim} from 'antifraud-data-utils-ts/schema-org-claims'
 import {HealthcareActorRoles} from './healthcare-roles.js'
 import {DeviceUserClasses,DeviceAppTypes,LicenseStatuses} from './device-license-contract.js'
@@ -738,3 +739,30 @@ export function buildExampleFamilyRegistrationClaims(overrides:Record<string,unk
  return {[S.Category]:shared.EXAMPLE_SECTOR,[O.AddressCountry]:shared.EXAMPLE_JURISDICTION,[O.IdentifierReference]:shared.EXAMPLE_SUBJECT_DID,[O.IdentifierType]:SecureIdTypesIndividual.Uuid,[O.IdentifierValue]:shared.EXAMPLE_INDIVIDUAL_MULTIBASE_ID,[O.OwnerEmail]:safe.individualEmail,[O.OwnerTelephone]:EXAMPLE_FAMILY_REGISTRATION_OWNER_TELEPHONE,[O.OwnerIdentifierValue]:'IDCES-TEST-CONTROLLER',[O.AlternateName]:shared.EXAMPLE_REGISTERED_SUBJECT_ALTERNATE_NAME,[P.Email]:safe.individualEmail,[P.Identifier]:shared.EXAMPLE_SUBJECT_DID,[P.IdentifierType]:SecureIdTypesIndividual.Uuid,[P.IdentifierValue]:shared.EXAMPLE_INDIVIDUAL_MULTIBASE_ID,[P.Telephone]:EXAMPLE_FAMILY_REGISTRATION_OWNER_TELEPHONE,[P.AlternateName]:shared.EXAMPLE_REGISTERED_SUBJECT_ALTERNATE_NAME,[S.IdentifierReference]:shared.EXAMPLE_TENANT_SERVICE_DID,[S.ServiceType]:'health-provider',[S.TermsOfService]:`${safe.httpsBaseUrl}/terms`,...overrides}
 }
 export function buildExampleFamilyRegistrationContent(input:Readonly<{status:string;claims?:Record<string,unknown>;contained?:Array<Record<string,unknown>>}>){return {status:input.status,claims:buildExampleFamilyRegistrationClaims(input.claims),contained:input.contained??[]}}
+
+export const INCIDENT_DEVICE_CAPTURE_EXAMPLE = buildIncidentDeviceCapture({
+  subjectDid: shared.EXAMPLE_SUBJECT_DID,
+  patientId: safe.resourceUuid,
+  deviceId: safe.wearableUuid,
+  readingId: 'synthetic-heart-rate',
+  measuredAt: '2026-12-03T12:00:04Z',
+  heartRate: 76,
+});
+
+export const INCIDENT_DEVICE_READ_EXAMPLE: IncidentDeviceRead = {
+  subjectDid: shared.EXAMPLE_SUBJECT_DID, incidentId: 'synthetic-incident',
+};
+
+export const INCIDENT_DEVICE_WITHDRAW_EXAMPLE = freeze({
+  subjectDid: INCIDENT_DEVICE_CAPTURE_EXAMPLE.subjectDid, deviceId: INCIDENT_DEVICE_CAPTURE_EXAMPLE.deviceId,
+});
+
+export const INCIDENT_WEARABLE_LINK_EXAMPLE = freeze({
+  ...INCIDENT_DEVICE_WITHDRAW_EXAMPLE, label: 'Example Bluetooth heart-rate sensor',
+});
+
+export const INCIDENT_WEARABLE_SHARE_EXAMPLE = freeze({
+  ...INCIDENT_DEVICE_WITHDRAW_EXAMPLE,
+  incidentId: INCIDENT_DEVICE_READ_EXAMPLE.incidentId,
+  requestId: safe.resourceUuid,
+});

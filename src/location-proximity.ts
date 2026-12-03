@@ -317,6 +317,73 @@ export function buildIndividualProductClaims(
   return claims;
 }
 
+export const MobilityDeviceInterfaceKind = Object.freeze({
+  Bluetooth: 'bluetooth',
+  Cellular: 'cellular',
+  Gnss: 'gnss',
+  Nfc: 'nfc',
+  Wifi: 'wifi',
+} as const);
+
+type MobilityDeviceInterface = Readonly<{
+  key: string;
+  kind: typeof MobilityDeviceInterfaceKind[keyof typeof MobilityDeviceInterfaceKind];
+}>;
+
+/** Describe one registered unit. Interface keys are local labels, independent of transport addresses. */
+export function buildMobilityDeviceProfile(
+  device: IndividualProductInput,
+  interfaces: readonly MobilityDeviceInterface[],
+): Readonly<{ claims: FlatClaims; interfaces: readonly MobilityDeviceInterface[] }> {
+  const knownKinds: ReadonlySet<string> = new Set(Object.values(MobilityDeviceInterfaceKind));
+  const keys = new Set<string>();
+  const descriptors = interfaces.map(entry => {
+    if (!entry || Object.keys(entry).length !== 2 || typeof entry.key !== 'string'
+      || !/^[a-z][a-z0-9-]{0,63}$/u.test(entry.key) || !knownKinds.has(entry.kind)
+      || BLUETOOTH_MAC_PATTERN.test(entry.key.replace(/-/g, '').toUpperCase())) {
+      throw new TypeError('Invalid mobility device interface descriptor');
+    }
+    if (keys.has(entry.key)) throw new TypeError('Mobility device has a duplicate interface key');
+    keys.add(entry.key);
+    return Object.freeze({ key: entry.key, kind: entry.kind });
+  });
+  return Object.freeze({ claims: Object.freeze(buildIndividualProductClaims(device)), interfaces: Object.freeze(descriptors) });
+}
+
+export type MobilityDeviceLink = Readonly<{
+  deviceReference: string;
+  target: Readonly<{ kind: 'person' | 'animal' | 'place'; reference: string }>;
+  effectiveFrom: string;
+  effectiveUntil?: string;
+}>;
+
+/** Link a registered physical unit to a subject card or installation without deriving authority. */
+export function buildMobilityDeviceLink(input: MobilityDeviceLink): MobilityDeviceLink {
+  const deviceReference = requiredText(input.deviceReference, 'device reference');
+  if (!deviceReference.startsWith('urn:uuid:')) throw new TypeError('Invalid mobility device reference');
+  assertUuidUrnPair(deviceReference, deviceReference.slice('urn:uuid:'.length), 'Mobility device reference');
+  const target = input.target;
+  if (!target || !['person', 'animal', 'place'].includes(target.kind)) throw new TypeError('Invalid mobility device target');
+  const reference = requiredText(target.reference, 'mobility device target reference');
+  const start = readMobilityAssignmentTime(input.effectiveFrom);
+  const end = input.effectiveUntil === undefined ? undefined : readMobilityAssignmentTime(input.effectiveUntil);
+  if (end !== undefined && end <= start) throw new TypeError('Invalid mobility device assignment window');
+  return Object.freeze({
+    deviceReference,
+    target: Object.freeze({ kind: target.kind, reference }),
+    effectiveFrom: new Date(start).toISOString(),
+    ...(end !== undefined && { effectiveUntil: new Date(end).toISOString() }),
+  });
+}
+
+function readMobilityAssignmentTime(value: string): number {
+  if (typeof value !== 'string' || !/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/u.test(value)) {
+    throw new TypeError('Mobility device assignment time must include a time zone');
+  }
+  assertDateTime(value, 'Mobility device assignment time');
+  return Date.parse(value);
+}
+
 /** Normalizes one Place form before duplicate lookup and claims submission. */
 export function createPlaceRegistrationInput(
   input: PlaceRegistrationInput,
