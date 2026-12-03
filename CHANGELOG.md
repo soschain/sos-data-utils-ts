@@ -1,6 +1,11 @@
 <!-- Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0. -->
 # Changelog
 
+## Unreleased
+
+- Add shared mobility device profiles with separate interfaces and timed
+  links to a person, animal or place.
+
 ## 0.8.8 - 2026-11-20
 
 - Share the organization offering picker and veterinary directory categories
