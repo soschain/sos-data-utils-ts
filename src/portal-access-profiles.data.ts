@@ -94,6 +94,7 @@ export const SoschainProfessionalDemoProfileIds = Object.freeze({
   PharmacyTechnician: 'pharmacy-technician',
   AdministrativeAssistant: 'administrative-assistant',
   Nurse: 'nurse',
+  HealthCareAssistant: 'health-care-assistant',
   Paramedic: EmergencyProfessionalRoleIds.Paramedic,
   MedicalSecretary: 'medical-secretary',
   Veterinarian: 'veterinarian',
@@ -156,6 +157,8 @@ export const SOSCHAIN_PROFESSIONAL_DEMO_PROFILES: readonly SoschainProfessionalD
     'Nurse',
     true,
   ),
+  demoProfile(SoschainProfessionalDemoProfileIds.HealthCareAssistant, SoschainProfessionalDemoSectorIds.HealthCare,
+    HealthcareActorRoles.HealthCareAssistant, 'Health care assistant', true),
   demoProfile(
     SoschainProfessionalDemoProfileIds.Paramedic,
     SoschainProfessionalDemoSectorIds.HealthCare,

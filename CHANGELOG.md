@@ -1,6 +1,10 @@
 <!-- Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0. -->
 # Changelog
 
+## Unreleased
+
+- Add the health care assistant to the health care catalogue and Demo workforce. Keep device eligibility separate from clinical authorship.
+
 ## 0.8.9 - 2026-12-03
 
 - Apply country-scoped SMART consent in its subdivisions. Keep subdivision

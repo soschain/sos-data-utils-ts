@@ -8,6 +8,7 @@ const expected = new Map([
   [SoschainProfessionalDemoProfileIds.Doctor, ['ips', 'attested-record', true]],
   [SoschainProfessionalDemoProfileIds.Dentist, ['ips', 'attested-record', true]],
   [SoschainProfessionalDemoProfileIds.Nurse, ['ips', 'attested-record', true]],
+  ['health-care-assistant', ['ips', 'none', false]],
   [SoschainProfessionalDemoProfileIds.Paramedic, ['ips', 'attested-record', true]],
   [SoschainProfessionalDemoProfileIds.MedicalSecretary, ['none', 'none', false]],
   [SoschainProfessionalDemoProfileIds.Pharmacist, ['none', 'none', false]],
