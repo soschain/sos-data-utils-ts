@@ -18,6 +18,13 @@ test('offers dentists only in health-care with their distinct occupation',()=>{
   assert.equal(dentists[0].roleClaim,'ISCO-08|2261')
   assert.equal(getSoschainDemoProfilesForSector('animal-care').some(item=>item.id==='dentist'),false)
 })
+test('offers a supervised health care assistant profile for human care',()=>{
+  const assistants=getSoschainDemoProfilesForSector('health-care').filter(item=>item.id==='health-care-assistant')
+  assert.equal(assistants.length,1)
+  assert.equal(assistants[0].roleClaim,'ISCO-08|5321')
+  assert.equal(assistants[0].grantsAuthority,false)
+  assert.equal(getSoschainDemoProfilesForSector('animal-care').some(item=>item.id==='health-care-assistant'),false)
+})
 const enabledProfessionalDemoSectors = Object.values(SoschainProfessionalDemoSectorIds)
 const priorityMvpProfileIds = [
   SoschainProfessionalDemoProfileIds.Doctor,

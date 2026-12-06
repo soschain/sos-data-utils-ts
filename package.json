@@ -567,6 +567,10 @@
       "types": "./dist/gateway-profile-values.d.ts",
       "default": "./dist/gateway-profile-values.js"
     },
+    "./emergency-clinical-access": {
+      "types": "./dist/emergency-clinical-access.d.ts",
+      "default": "./dist/emergency-clinical-access.js"
+    },
     "./gateway-flow-examples": {
       "types": "./dist/gateway-flow-examples.d.ts",
       "default": "./dist/gateway-flow-examples.js"
@@ -612,7 +616,7 @@
   "private": false,
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "antifraud-data-utils-ts": "0.4.1",
+    "antifraud-data-utils-ts": "0.5.1",
     "fhir-data-utils-ts": "0.8.1",
     "pako": "2.1.0"
   },

@@ -18,6 +18,7 @@ export const HealthcareActorRoles = Object.freeze({
   PharmacyTechnicianOrAssistant:claim(Occupations.PharmaceuticalTechnicianOrAssistant),
   AdministrativeAssistant:claim(Occupations.GeneralOfficeClerk),
   NursingProfessional:claim(Occupations.NursingProfessional),
+  HealthCareAssistant:claim(Occupations.HealthCareAssistant),
   MidwiferyProfessional:claim(Occupations.MidwiferyProfessional),
   Paramedic:claim(Occupations.ParamedicalPractitioner),
   Veterinarian:claim(Occupations.Veterinarian),
@@ -27,6 +28,21 @@ export const HealthcareActorRoles = Object.freeze({
   Receptionist:claim(Occupations.Receptionist),
   MedicalSecretary:claim(Occupations.MedicalSecretary),
 } as const)
+
+const humanDeviceCareRoles: ReadonlySet<string> = new Set([
+  HealthcareActorRoles.MedicalDoctors, HealthcareActorRoles.GeneralistMedicalPractitioner,
+  HealthcareActorRoles.SpecialistMedicalPractitioner, HealthcareActorRoles.NursingProfessional,
+  HealthcareActorRoles.HealthCareAssistant, HealthcareActorRoles.Paramedic,
+])
+const veterinaryDeviceCareRoles: ReadonlySet<string> = new Set([
+  HealthcareActorRoles.Veterinarian, HealthcareActorRoles.VeterinaryTechnicianOrAssistant,
+])
+
+/** Occupation eligibility only. Current workforce and equipment authority require separate checks. */
+export function isPatientDeviceCareRole(role: string, subjectKind?: 'person' | 'animal'): boolean {
+  return (subjectKind !== 'animal' && humanDeviceCareRoles.has(role))
+    || (subjectKind !== 'person' && veterinaryDeviceCareRoles.has(role))
+}
 
 type BareRoleCode<Role extends string> = Role extends `${string}|${infer Code}` ? Code : Role
 const actorCodes = Object.fromEntries(Object.entries(HealthcareActorRoles).map(([name, value]) => [name, value.split('|').at(-1)!])) as {
@@ -122,7 +138,7 @@ const admin=[R.Receptionist,R.MedicalSecretary,R.AdministrativeAssistant]
 const veterinary=[R.Controller,R.Veterinarian,R.VeterinaryTechnicianOrAssistant,R.Receptionist,R.AdministrativeAssistant]
 const technical=[R.Controller,R.Receptionist,R.AdministrativeAssistant]
 const bySector:Readonly<Record<string,readonly string[]>>=Object.freeze({
-  [S.HealthCare]:Object.freeze([...clinical,R.Dentist,R.Pharmacist,R.PharmacyTechnicianOrAssistant,R.NursingProfessional,R.MidwiferyProfessional,R.Paramedic,...admin]),
+  [S.HealthCare]:Object.freeze([...clinical,R.Dentist,R.Pharmacist,R.PharmacyTechnicianOrAssistant,R.NursingProfessional,R.HealthCareAssistant,R.MidwiferyProfessional,R.Paramedic,...admin]),
   [S.HealthResearch]:Object.freeze([...clinical,...admin]),
   [S.HealthLab]:Object.freeze([R.Controller,R.MedicalDoctors,R.SpecialistMedicalPractitioner,R.MedicalAndPathologyLaboratoryTechnician,...admin]),
   [S.HealthTech]:Object.freeze(technical),[S.HealthInsurance]:Object.freeze(technical),
