@@ -612,7 +612,7 @@
   "private": false,
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "antifraud-data-utils-ts": "0.4.1",
+    "antifraud-data-utils-ts": "0.5.1",
     "fhir-data-utils-ts": "0.8.1",
     "pako": "2.1.0"
   },
