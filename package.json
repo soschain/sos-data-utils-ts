@@ -567,6 +567,10 @@
       "types": "./dist/gateway-profile-values.d.ts",
       "default": "./dist/gateway-profile-values.js"
     },
+    "./emergency-clinical-access": {
+      "types": "./dist/emergency-clinical-access.d.ts",
+      "default": "./dist/emergency-clinical-access.js"
+    },
     "./gateway-flow-examples": {
       "types": "./dist/gateway-flow-examples.d.ts",
       "default": "./dist/gateway-flow-examples.js"

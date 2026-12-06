@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Share the read-only Break Glass eligibility rules for human and veterinary responders across gateway and portal adapters.
 - Recognize paramedics for human device assignment and expose subject-specific occupation eligibility for human and veterinary care.
 - Add the health care assistant to the health care catalogue and Demo workforce. Keep device eligibility separate from clinical authorship.
 
