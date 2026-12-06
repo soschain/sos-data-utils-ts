@@ -14,6 +14,16 @@ test('derives dentistry and existing healthcare occupation claims from Antifraud
   assert.equal(Object.isFrozen(HealthcareActorRoles),true)
 })
 
+test('recognizes clinical device operators for their subject kind without granting access',()=>{
+  const {HealthCareAssistant, Paramedic, VeterinaryTechnicianOrAssistant, MedicalSecretary} = HealthcareActorRoles
+  assert.equal(catalog.isPatientDeviceCareRole(HealthCareAssistant, 'person'), true)
+  assert.equal(catalog.isPatientDeviceCareRole(Paramedic, 'person'), true)
+  assert.equal(catalog.isPatientDeviceCareRole(Paramedic, 'animal'), false)
+  assert.equal(catalog.isPatientDeviceCareRole(VeterinaryTechnicianOrAssistant, 'animal'), true)
+  assert.equal(catalog.isPatientDeviceCareRole(VeterinaryTechnicianOrAssistant, 'person'), false)
+  assert.equal(catalog.isPatientDeviceCareRole(MedicalSecretary), false)
+})
+
 test('filters professional occupations by sector without confusing eligibility with authority',()=>{
   assert.equal(typeof catalog.getHealthcareProfessionalRolesBySector,'function')
   const human=Object.values(catalog.getHealthcareProfessionalRolesBySector('health-care'))

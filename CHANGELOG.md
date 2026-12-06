@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Recognize paramedics for human device assignment and expose subject-specific occupation eligibility for human and veterinary care.
 - Add the health care assistant to the health care catalogue and Demo workforce. Keep device eligibility separate from clinical authorship.
 
 ## 0.8.9 - 2026-12-03

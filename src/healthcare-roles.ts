@@ -29,15 +29,19 @@ export const HealthcareActorRoles = Object.freeze({
   MedicalSecretary:claim(Occupations.MedicalSecretary),
 } as const)
 
-const patientDeviceCareRoles: ReadonlySet<string> = new Set([
+const humanDeviceCareRoles: ReadonlySet<string> = new Set([
   HealthcareActorRoles.MedicalDoctors, HealthcareActorRoles.GeneralistMedicalPractitioner,
   HealthcareActorRoles.SpecialistMedicalPractitioner, HealthcareActorRoles.NursingProfessional,
-  HealthcareActorRoles.HealthCareAssistant, HealthcareActorRoles.Veterinarian, HealthcareActorRoles.VeterinaryTechnicianOrAssistant,
+  HealthcareActorRoles.HealthCareAssistant, HealthcareActorRoles.Paramedic,
+])
+const veterinaryDeviceCareRoles: ReadonlySet<string> = new Set([
+  HealthcareActorRoles.Veterinarian, HealthcareActorRoles.VeterinaryTechnicianOrAssistant,
 ])
 
-/** Occupation eligibility for device association. The workforce and patient grant are checked separately. */
-export function isPatientDeviceCareRole(role: string): boolean {
-  return patientDeviceCareRoles.has(role)
+/** Occupation eligibility only. Current workforce and equipment authority require separate checks. */
+export function isPatientDeviceCareRole(role: string, subjectKind?: 'person' | 'animal'): boolean {
+  return (subjectKind !== 'animal' && humanDeviceCareRoles.has(role))
+    || (subjectKind !== 'person' && veterinaryDeviceCareRoles.has(role))
 }
 
 type BareRoleCode<Role extends string> = Role extends `${string}|${infer Code}` ? Code : Role
