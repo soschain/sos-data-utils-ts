@@ -135,6 +135,17 @@ This package owns independent pure contracts and has no dependency on that repos
 The participation values were checked against the installed product application
 catalog; no original repository URL is asserted without verified provenance.
 
+## Insurance coverage snapshot
+
+`sos-data-utils-ts/insurance-coverage-bundle` projects the stated beneficiary,
+insurer, plan and coverage into a FHIR R4 or R5 collection. It checks the
+references between those records before export.
+`prepareInsuranceCoverageHealthCard` prepares a compact R4 signing input from
+the same records. An issuer supplies and authorizes the claims before signing.
+Payer balances, PDF files and document download links remain outside this
+snapshot. The [CARIN Digital Insurance Card guide](https://hl7.org/fhir/us/insurance-card/)
+defines a separate US exchange profile.
+
 ## One persistence contract across runtimes
 
 Demo and Test Network execute the same use cases through the canonical
