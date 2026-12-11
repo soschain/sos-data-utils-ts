@@ -1,6 +1,6 @@
 {
   "name": "sos-data-utils-ts",
-  "version": "0.8.8",
+  "version": "0.8.10",
   "description": "Product-neutral SOS channel and BFF contract utilities",
   "license": "Apache-2.0",
   "type": "module",
@@ -226,6 +226,10 @@
     "./jurisdictional-identifier-types": {
       "types": "./dist/jurisdictional-identifier-types.d.ts",
       "default": "./dist/jurisdictional-identifier-types.js"
+    },
+    "./incident-device-observation": {
+      "types": "./dist/incident-device-observation.d.ts",
+      "default": "./dist/incident-device-observation.js"
     },
     "./location-proximity": {
       "types": "./dist/location-proximity.d.ts",
@@ -567,6 +571,10 @@
       "types": "./dist/gateway-profile-values.d.ts",
       "default": "./dist/gateway-profile-values.js"
     },
+    "./emergency-clinical-access": {
+      "types": "./dist/emergency-clinical-access.d.ts",
+      "default": "./dist/emergency-clinical-access.js"
+    },
     "./gateway-flow-examples": {
       "types": "./dist/gateway-flow-examples.d.ts",
       "default": "./dist/gateway-flow-examples.js"
@@ -612,7 +620,7 @@
   "private": false,
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "antifraud-data-utils-ts": "0.4.1",
+    "antifraud-data-utils-ts": "0.5.1",
     "fhir-data-utils-ts": "0.8.1",
     "pako": "2.1.0"
   },

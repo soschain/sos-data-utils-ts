@@ -57,10 +57,9 @@ test('bounds pharmacy discovery to health-care and keeps administrative assistan
   }
 })
 
-test('publishes fifteen employee profiles with Controller remaining a separate authority', () => {
+test('covers every employee profile and keeps Controller authority separate', () => {
   const profileIds = Object.values(SoschainProfessionalDemoProfileIds)
-  assert.equal(profileIds.length, 15)
-  assert.equal(new Set(profileIds).size, 15)
+  assert.equal(new Set(profileIds).size, profileIds.length)
   assert.equal(profileIds.includes('controller'), false)
-  assert.equal(new Set(SOSCHAIN_PROFESSIONAL_DEMO_PROFILES.filter(profile => profile.enabled).map(profile => profile.id)).size, 15)
+  assert.deepEqual(new Set(SOSCHAIN_PROFESSIONAL_DEMO_PROFILES.filter(profile => profile.enabled).map(profile => profile.id)), new Set(profileIds))
 })

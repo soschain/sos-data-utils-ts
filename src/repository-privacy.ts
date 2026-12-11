@@ -8,6 +8,7 @@ const SAFE_PROVIDER_CODE9 = '124020001'
 export const REPOSITORY_SAFE_EXAMPLES = Object.freeze({
   tenantId: SAFE_TENANT_ID,
   resourceUuid: '00000000-0000-4000-8000-000000000001',
+  wearableUuid: '00000000-0000-4000-8000-000000000014',
   demoOrganizationUuids: Object.freeze({
     healthCare: '00000000-0000-4000-8000-000000000101',
     animalCare: '00000000-0000-4000-8000-000000000102',

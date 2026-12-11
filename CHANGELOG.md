@@ -7,6 +7,24 @@
   plan and coverage records. Prepare the R4 SMART Health Card signing input
   while keeping the exchange projection free of PDF bytes.
 
+## 0.8.10 - 2026-12-06
+
+- Share the read-only Break Glass eligibility rules for human and veterinary responders across gateway and portal adapters.
+- Recognize paramedics for human device assignment and expose subject-specific occupation eligibility for human and veterinary care.
+- Add the health care assistant to the health care catalogue and Demo workforce. Keep device eligibility separate from clinical authorship.
+
+## 0.8.9 - 2026-12-03
+
+- Apply country-scoped SMART consent in its subdivisions. Keep subdivision
+  consent scoped to that exact subdivision.
+- Define the incident-device Observation capture and read contract for SOS
+  gateways and portals. Capture uses the shared heart-rate claim builder and
+  leaves the acting profile and grant to the trusted transport.
+  Use one synthetic linked device in the enrollment, capture and withdrawal examples.
+
+- Add shared mobility device profiles with separate interfaces and timed
+  links to a person, animal or place.
+
 ## 0.8.8 - 2026-11-20
 
 - Share the organization offering picker and veterinary directory categories

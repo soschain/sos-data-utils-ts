@@ -649,6 +649,7 @@ const HEALTH_CARE_PERMISSION_ROLES = Object.freeze([
   HealthcareActorRoles.SpecialistMedicalPractitioner,
   HealthcareActorRoles.Dentist,
   HealthcareActorRoles.NursingProfessional,
+  HealthcareActorRoles.HealthCareAssistant,
   HealthcareActorRoles.MidwiferyProfessional,
   HealthcareActorRoles.Receptionist,
   HealthcareActorRoles.MedicalSecretary,
