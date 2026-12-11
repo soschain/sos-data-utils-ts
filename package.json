@@ -7,6 +7,10 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
+    "./insurance-coverage-bundle": {
+      "types": "./dist/insurance-coverage-bundle.d.ts",
+      "default": "./dist/insurance-coverage-bundle.js"
+    },
     "./communication-participant-query": {
       "types": "./dist/communication-participant-query.d.ts",
       "default": "./dist/communication-participant-query.js"
@@ -617,7 +621,7 @@
   "dependencies": {
     "@noble/hashes": "2.4.0",
     "antifraud-data-utils-ts": "0.5.1",
-    "fhir-data-utils-ts": "0.8.1",
+    "fhir-data-utils-ts": "0.8.3",
     "pako": "2.1.0"
   },
   "publishConfig": {
