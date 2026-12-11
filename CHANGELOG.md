@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 0.8.11 - 2026-12-11
+
 - Build an R4/R5 insurance coverage Bundle from bound beneficiary, insurer,
   plan and coverage records. Prepare the R4 SMART Health Card signing input
   while keeping the exchange projection free of PDF bytes.
