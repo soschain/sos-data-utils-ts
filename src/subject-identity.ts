@@ -1,6 +1,12 @@
 // Selective hosted identity contract reviewed from source revision 74479fa3fc8d8cbf92a9ff13dd626ccf8d6f2b1e.
 // Copyright 2025-2026 Antifraud Services Inc. under Apache-2.0. Parsing and hashing never grant authority.
+import { HealthcareConsentPurposes } from 'fhir-data-utils-ts';
 import type { BundleEntry } from './bundle-contract.js';
+
+export const SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM = 'soschain.Subject.discoveryPurpose';
+export type SubjectIdentityDiscoveryPurpose =
+  | typeof HealthcareConsentPurposes.Treatment
+  | typeof HealthcareConsentPurposes.EmergencyTreatment;
 
 /** Subject categories supported by the neutral identity collection. */
 export type SubjectKind = 'person' | 'animal' | 'property';
@@ -17,6 +23,8 @@ export type SubjectIdentityInput = Readonly<{
   /** ISO jurisdiction for scoped identifiers; empty for a global identifier. */
   jurisdiction: string;
   codeValue: string;
+  /** Explicit controller choice. Omission leaves the choice unspecified and an empty list withdraws it. */
+  discoveryPurposes?: readonly SubjectIdentityDiscoveryPurpose[];
   /** Additional encrypted claims; canonical identifier and sameAs keys cannot be overridden. */
   additionalClaims?: Readonly<Record<string, unknown>>;
 }>;
@@ -143,6 +151,11 @@ export function buildSubjectIdentityBundleEntry(
   const codeValue = normalizeTokenPart(input.codeValue, 'codeValue').toUpperCase();
   const assetId = buildSubjectIdentifierAssetId({ codingSystem, jurisdiction, codeValue });
   const claimPrefix = `org.schema.${resourceType}`;
+  if (input.additionalClaims && Object.hasOwn(input.additionalClaims, SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM)) {
+    throw new TypeError('Subject identity discovery must use discoveryPurposes.');
+  }
+  const discoveryPurposes = input.discoveryPurposes === undefined ? undefined
+    : normalizeDiscoveryPurposes(input.discoveryPurposes).join(',');
 
   return {
     id: assetId,
@@ -154,6 +167,7 @@ export function buildSubjectIdentityBundleEntry(
       meta: {
         claims: {
           ...(input.additionalClaims || {}),
+          ...(discoveryPurposes === undefined ? {} : { [SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM]: discoveryPurposes }),
           [`${claimPrefix}.identifier`]: assetId,
           [`${claimPrefix}.identifier.additionalType`]: codingSystem,
           [`${claimPrefix}.identifier.jurisdiction`]: jurisdiction,
@@ -188,7 +202,24 @@ export function readSubjectIdentityBundleEntry(entry: BundleEntry): SubjectIdent
   if (claimedAssetId && claimedAssetId !== assetId) {
     throw new TypeError('Subject identity identifier does not match codingSystem|jurisdiction|codeValue.');
   }
-  return { subjectKind, resourceType, cardId, codingSystem, jurisdiction, codeValue, assetId };
+  const discovery = claims[SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM];
+  if (discovery !== undefined && typeof discovery !== 'string') {
+    throw new TypeError('Subject identity discovery claim must be a string.');
+  }
+  const discoveryPurposes = discovery === undefined ? undefined
+    : normalizeDiscoveryPurposes(discovery ? discovery.split(',') : []);
+  return {
+    subjectKind, resourceType, cardId, codingSystem, jurisdiction, codeValue, assetId,
+    ...(discoveryPurposes === undefined ? {} : { discoveryPurposes }),
+  };
+}
+
+function normalizeDiscoveryPurposes(input: unknown): SubjectIdentityDiscoveryPurpose[] {
+  if (!Array.isArray(input) || !input.every(value =>
+    value === HealthcareConsentPurposes.Treatment || value === HealthcareConsentPurposes.EmergencyTreatment)) {
+    throw new TypeError('Subject identity discovery requires supported clinical purposes.');
+  }
+  return Array.from(new Set(input)).sort();
 }
 
 function normalizeTokenPart(value: string, field: string): string {
