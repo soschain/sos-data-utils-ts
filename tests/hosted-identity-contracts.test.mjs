@@ -6,6 +6,7 @@ import {REPOSITORY_SAFE_EXAMPLES as e} from '../dist/repository-privacy.js'
 import * as did from '../dist/hosted-did.js'
 import * as subject from '../dist/subject-identity.js'
 import {parseActorFromSub} from '../dist/actor-identity.js'
+import {HealthcareConsentPurposes} from 'fhir-data-utils-ts'
 import {SecureIdTypesIndividual} from '../dist/identity-identifiers.js'
 import {OrganizationDidBindingEntryTypes,buildOrganizationDidBindingBundle,validateOrganizationDidBindingInput} from '../dist/organization-did-binding.js'
 import {POSTAL_ACTIVATION_CODE_BINDING_ALGORITHM,PostalActivationLicenseStatuses} from '../dist/postal-activation-binding.js'
@@ -33,6 +34,21 @@ test('preserves private Subject entry bytes, strict public provider payload and 
  const changed=structuredClone(entry);changed.resource.meta.claims['org.schema.Person.identifier']=e.resourceUuid
  assert.throws(()=>subject.readSubjectIdentityBundleEntry(changed))
  assert.throws(()=>subject.buildSubjectIdentityBundleEntry({...input,jurisdiction:''}))
+})
+test('round-trips an explicit chart discovery choice without changing the opaque alias',()=>{
+ const {Treatment,EmergencyTreatment}=HealthcareConsentPurposes
+ const baseline=subject.buildSubjectIdentityBundleEntry(input)
+ assert.equal(subject.readSubjectIdentityBundleEntry(baseline).discoveryPurposes,undefined)
+ const optedIn=subject.buildSubjectIdentityBundleEntry({...input,discoveryPurposes:[EmergencyTreatment,Treatment,Treatment]})
+ assert.equal(optedIn.id,baseline.id)
+ assert.deepEqual(subject.readSubjectIdentityBundleEntry(optedIn).discoveryPurposes,[EmergencyTreatment,Treatment])
+ const withdrawn=subject.buildSubjectIdentityBundleEntry({...input,discoveryPurposes:[]})
+ assert.deepEqual(subject.readSubjectIdentityBundleEntry(withdrawn).discoveryPurposes,[])
+ const claim=subject.SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM
+ assert.throws(()=>subject.buildSubjectIdentityBundleEntry({...input,additionalClaims:{[claim]:EmergencyTreatment}}),/discovery/i)
+ const forged=structuredClone(optedIn)
+ forged.resource.meta.claims[claim]=HealthcareConsentPurposes.Research
+ assert.throws(()=>subject.readSubjectIdentityBundleEntry(forged),/discovery/i)
 })
 test('builds hosted provider, organization and member DIDs without serializing private identifiers',()=>{
  const organization=did.buildOrganizationDidWeb({hostDidWeb:e.didWeb,tenantId:e.tenantId,jurisdiction:'CA',sector:'health-care'})

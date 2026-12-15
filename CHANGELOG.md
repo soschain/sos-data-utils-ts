@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Encode an explicit private identifier discovery choice for routine or emergency treatment without changing the lookup key.
+
 ## 0.8.11 - 2026-12-11
 
 - Build an R4/R5 insurance coverage Bundle from bound beneficiary, insurer,
