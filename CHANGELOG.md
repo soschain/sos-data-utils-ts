@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 0.8.12 - 2026-12-15
+
 - Encode an explicit private identifier discovery choice for routine or emergency treatment without changing the lookup key.
 
 ## 0.8.11 - 2026-12-11
