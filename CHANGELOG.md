@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Preserve HL7 `NI` as a distinct person identifier for jurisdiction-scoped, consented chart discovery.
+
 - Project a donor’s matching AppointmentResponse alongside the appointment’s lifecycle status.
 
 - Remove all calendar slots that overlap a service closure, even when the closure begins or ends between slot boundaries.

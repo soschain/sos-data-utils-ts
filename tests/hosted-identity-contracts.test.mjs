@@ -50,6 +50,15 @@ test('round-trips an explicit chart discovery choice without changing the opaque
  forged.resource.meta.claims[claim]=HealthcareConsentPurposes.Research
  assert.throws(()=>subject.readSubjectIdentityBundleEntry(forged),/discovery/i)
 })
+test('preserves NI separately from NN when linking an identifier for emergency chart discovery', () => {
+ const clinicalChoice = { ...input, jurisdiction: 'AU', discoveryPurposes: [HealthcareConsentPurposes.EmergencyTreatment] }
+ const nationalIndividual = subject.buildSubjectIdentityBundleEntry({ ...clinicalChoice, codingSystem: 'NI' })
+ const nationalNumber = subject.buildSubjectIdentityBundleEntry({ ...clinicalChoice, codingSystem: 'NN' })
+ assert.notEqual(nationalIndividual.id, nationalNumber.id)
+ const linked = subject.readSubjectIdentityBundleEntry(nationalIndividual)
+ assert.equal(linked.codingSystem, 'org.hl7.terminology.CodeSystem.v2-0203.NI')
+ assert.deepEqual(linked.discoveryPurposes, clinicalChoice.discoveryPurposes)
+})
 test('builds hosted provider, organization and member DIDs without serializing private identifiers',()=>{
  const organization=did.buildOrganizationDidWeb({hostDidWeb:e.didWeb,tenantId:e.tenantId,jurisdiction:'CA',sector:'health-care'})
  assert.equal(organization,`${e.didWeb}:${e.tenantId}:cds-CA:v1:health-care`)
