@@ -1,4 +1,5 @@
 import { communicationRequestFormDataToFlatClaims } from 'fhir-data-utils-ts/data';
+import { isIso3166SubdivisionForCountry } from './iso-jurisdictions.js';
 
 export const PublicNotificationStatuses = Object.freeze(['active', 'cancelled', 'expired'] as const);
 export type PublicNotificationStatus = (typeof PublicNotificationStatuses)[number];
@@ -262,6 +263,22 @@ export function assertPublicNotificationDatasetName(value: string): string {
     throw new TypeError('public_notification_dataset_invalid');
   }
   return datasetName;
+}
+
+/** A publishing and subscription catalog for one regional human donation audience. */
+export function humanDonationNotificationTopics(jurisdiction: string): readonly Readonly<{ label: string; datasetName: string }>[] {
+  const region = requiredToken(jurisdiction, 'public_notification_dataset_invalid').toUpperCase();
+  if (!isIso3166SubdivisionForCountry(region, region.slice(0, 2))) {
+    throw new TypeError('public_notification_dataset_invalid');
+  }
+  const prefix = `${region.toLowerCase()}${WHOLE_BLOOD_MARKER}`;
+  const bloodGroups = ['O', 'A', 'B', 'AB'].flatMap(group => [
+    { label: `${group}+`, datasetName: `${prefix}${group.toLowerCase()}-rh-positive` },
+    { label: `${group}−`, datasetName: `${prefix}${group.toLowerCase()}-rh-negative` },
+  ]);
+  return [...bloodGroups, {
+    label: 'Plasma', datasetName: `${region.toLowerCase()}_health-care_public_blood-donation_plasmapheresis`,
+  }];
 }
 
 /**

@@ -23,6 +23,34 @@ export const AppointmentStatuses = Object.freeze({
   Cancelled: 'cancelled', NoShow: 'noshow', EnteredInError: 'entered-in-error', CheckedIn: 'checked-in', Waitlist: 'waitlist',
 } as const)
 
+const serviceAppointmentTransitions = Object.freeze({
+  accept: { from: [AppointmentStatuses.Proposed, AppointmentStatuses.Pending], to: AppointmentStatuses.Booked },
+  reject: { from: [AppointmentStatuses.Proposed, AppointmentStatuses.Pending], to: AppointmentStatuses.Cancelled },
+  cancel: { from: [AppointmentStatuses.Booked], to: AppointmentStatuses.Cancelled },
+  'record-arrival': { from: [AppointmentStatuses.Booked], to: AppointmentStatuses.Arrived },
+  complete: { from: [AppointmentStatuses.Arrived, AppointmentStatuses.CheckedIn], to: AppointmentStatuses.Fulfilled },
+})
+
+export type ServiceAppointmentAction = keyof typeof serviceAppointmentTransitions
+
+export function isServiceAppointmentAction(action: unknown): action is ServiceAppointmentAction {
+  return typeof action === 'string' && Object.hasOwn(serviceAppointmentTransitions, action)
+}
+
+/** Applies appointment status rules. The host checks actor authority and reserves capacity separately. */
+export function serviceAppointmentStatusAfterAction(status: string, action: unknown) {
+  if (!isServiceAppointmentAction(action)) return undefined
+  const transition = serviceAppointmentTransitions[action]
+  return status === transition.to || (transition.from as readonly string[]).includes(status) ? transition.to : undefined
+}
+
+/** Available actions omit completed transitions, although replays remain safe. */
+export function serviceAppointmentActionsForStatus(status: string): readonly ServiceAppointmentAction[] {
+  return (Object.keys(serviceAppointmentTransitions) as ServiceAppointmentAction[]).filter(action =>
+    (serviceAppointmentTransitions[action].from as readonly string[]).includes(status),
+  )
+}
+
 /** Official FHIR R5 Slot resource-specific SearchParameter codes. */
 export const SlotSearchParameters = Object.freeze(SlotR5SearchParameterCatalog.map(definition => definition.claim.slice('Slot.'.length)))
 
@@ -176,7 +204,24 @@ export function expandAvailability(input: Readonly<{
   for (const exception of input.exceptions) {
     const [start, end] = validateRange(exception.startTime, exception.endTime, 'availability_exception_invalid')
     if (exception.recurrence.dayOfWeek < 0 || exception.recurrence.dayOfWeek > 6 || (exception.recurrence.frequency === 'monthly' && (!Number.isInteger(exception.recurrence.ordinal) || exception.recurrence.ordinal! < 1 || exception.recurrence.ordinal! > 5))) throw new Error('availability_exception_recurrence_invalid')
-    for (const date of allDates) { if (!matchesExceptionDate(date, exception.recurrence)) continue; for (const locationReference of exception.locationReferences) for (let cursor = start; cursor + input.slotMinutes <= end; cursor += input.slotMinutes) { const localStart = timeFromMinutes(cursor); const localEnd = timeFromMinutes(cursor + input.slotMinutes); const key = slotKey(locationReference, date, localStart, localEnd); if (exception.effect === 'restrict') base.delete(key); else base.set(key, { localDate: date, localStart, localEnd, locationReference }) } }
+    const affectedDates = allDates.filter(date => matchesExceptionDate(date, exception.recurrence))
+    if (exception.effect === 'restrict') {
+      const affected = new Set(affectedDates)
+      for (const [key, slot] of base) {
+        if (affected.has(slot.localDate) && exception.locationReferences.includes(slot.locationReference)
+          && minutes(slot.localStart) < end && start < minutes(slot.localEnd)) base.delete(key)
+      }
+      continue
+    }
+    for (const date of affectedDates) {
+      for (const locationReference of exception.locationReferences) {
+        for (let cursor = start; cursor + input.slotMinutes <= end; cursor += input.slotMinutes) {
+          const localStart = timeFromMinutes(cursor)
+          const localEnd = timeFromMinutes(cursor + input.slotMinutes)
+          base.set(slotKey(locationReference, date, localStart, localEnd), { localDate: date, localStart, localEnd, locationReference })
+        }
+      }
+    }
   }
   return Object.freeze([...base.values()].sort((left, right) => slotKey(left.locationReference, left.localDate, left.localStart, left.localEnd).localeCompare(slotKey(right.locationReference, right.localDate, right.localStart, right.localEnd))).map(slot => {
     const start = zonedInstant(slot.localDate, slot.localStart, input.timeZone); const end = zonedInstant(slot.localDate, slot.localEnd, input.timeZone)

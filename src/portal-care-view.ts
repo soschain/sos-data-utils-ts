@@ -1,11 +1,13 @@
-import {AppointmentClaim,AppointmentStatus,EncounterClaim,EncounterStatusR5} from 'fhir-data-utils-ts/claims'
+import {AppointmentClaim,AppointmentResponseClaim,AppointmentStatus,EncounterClaim,EncounterStatusR5} from 'fhir-data-utils-ts/claims'
 import {buildFlatClaimResourceEntry,type FlatClaimResourceEntry} from 'fhir-data-utils-ts/flat-claim-resource-graph'
+import {AppointmentResponseStatuses} from './scheduling.js'
 import {TaskClaim,TaskIntent,TaskStatus} from './task-artifact-schema.js'
 
 /** Shared presentation contracts. Persist the independent flat resources, not these UI projections. */
 export type PortalCareResourceKind='medication'|'appointment'|'task'|'behavior'|'encounter'
 export type PortalCareResourceView=Readonly<{
   kind:PortalCareResourceKind;id:string;title:string;status?:string;revision?:number
+  canConfirmAttendance?:boolean;attendanceConfirmedAt?:string
   dateTime?:string;endDateTime?:string;location?:string;slotReference?:string
   actorReferences?:readonly string[];userSelected?:boolean;organizationReference?:string
   notificationEmail?:string;basedOnReference?:string;focusReference?:string
@@ -28,7 +30,9 @@ export type PortalCareViewStore=Readonly<{
 }>
 
 /** Both providers project the same fields for the common viewer/editor. */
-export function portalCareViewFromEntry(entry:FlatClaimResourceEntry,revision?:number):PortalCareResourceView{
+export function portalCareViewFromEntry(
+  entry:FlatClaimResourceEntry,revision?:number,attendance?:Readonly<{confirmation?:FlatClaimResourceEntry;canConfirm?:boolean}>,
+):PortalCareResourceView{
   const c=entry.claims
   const kind=entry.resourceType==='Appointment'?'appointment':entry.resourceType==='Encounter'?'encounter':entry.resourceType==='Task'?'task':undefined
   if(!kind)throw new TypeError('portal_care_resource_type_invalid')
@@ -36,7 +40,14 @@ export function portalCareViewFromEntry(entry:FlatClaimResourceEntry,revision?:n
   const dateTime=kind==='appointment'?c[AppointmentClaim.Start]||c[AppointmentClaim.Date]:kind==='encounter'?c[EncounterClaim.ActualPeriodStart]||c[EncounterClaim.PeriodStart]:c[TaskClaim.ScheduledAt]||c[TaskClaim.ExecutionPeriodStart]
   const endDateTime=kind==='appointment'?c[AppointmentClaim.End]:kind==='encounter'?c[EncounterClaim.ActualPeriodEnd]||c[EncounterClaim.PeriodEnd]:c[TaskClaim.AutoCloseAt]||c[TaskClaim.WindowEnd]
   const actors=kind==='appointment'?c[AppointmentClaim.ParticipantActor]:c[EncounterClaim.Participant]
+  const confirmation=attendance?.confirmation
+  const confirmedAt=kind==='appointment'&&confirmation?.resourceType==='AppointmentResponse'
+    &&confirmation.claims[AppointmentResponseClaim.Appointment]===entry.reference
+    &&(confirmation.claims['AppointmentResponse.part-status']??confirmation.claims[AppointmentResponseClaim.ParticipantStatus])===AppointmentResponseStatuses.Accepted
+    ?confirmation.claims['AppointmentResponse._lastUpdated']:undefined
   return {kind,id:entry.entryId,title,status:c[`${entry.resourceType}.status`],...(revision!==undefined?{revision}:{}),
+    ...(kind==='appointment'&&attendance?.canConfirm!==undefined?{canConfirmAttendance:attendance.canConfirm}:{}),
+    ...(confirmedAt&&Number.isFinite(Date.parse(confirmedAt))?{attendanceConfirmedAt:confirmedAt}:{}),
     ...(dateTime?{dateTime}:{}),...(endDateTime?{endDateTime}:{}),
     ...(c[AppointmentClaim.Location]||c[EncounterClaim.Location]?{location:c[AppointmentClaim.Location]||c[EncounterClaim.Location]}:{}),
     ...(c[AppointmentClaim.Slot]?{slotReference:c[AppointmentClaim.Slot]}:{}),
