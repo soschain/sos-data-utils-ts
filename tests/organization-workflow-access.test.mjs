@@ -1,13 +1,16 @@
+// Flow contract: the controller may grant appointment viewing separately from any appointment, schedule or slot mutation.
 // Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0.
-// Flow contract: reuse shared test fixtures and canonical types; do not introduce duplicated literals.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { SchemaOrgOrganizationTypes } from 'antifraud-data-utils-ts/schema-org-types'
+import { DataspaceSectors } from '../dist/dataspace-sectors.js'
 import { HealthcareActorRoles } from '../dist/healthcare-roles.js'
 
 import {
   OrganizationWorkflowCapabilities,
   OrganizationWorkflowGroupKinds,
   buildOrganizationSubjectRegisterCapability,
+  appointmentViewingDefaultRoles,
   buildOrganizationControllerWorkflowAssignment,
   buildTestNetworkControllerWorkflowAssignment,
   buildTestNetworkControllerWorkflowSelfAssignment,
@@ -224,4 +227,47 @@ test('fails closed outside Test Network or when self-assignment, organization or
     ...encounterInput,
     managedOrganizationReference: `Organization/other-${REPOSITORY_SAFE_EXAMPLES.resourceUuid}`,
   }), /organization_workflow_organization_mismatch/)
+})
+
+test('an appointment reader receives read and search only', () => {
+  const { AppointmentReadSearch, AppointmentCruds, ScheduleCruds, SlotCruds } = OrganizationWorkflowCapabilities
+  const input = {
+    networkKind: 'test-network',
+    controller,
+    member,
+    groupKind: OrganizationWorkflowGroupKinds.AppointmentViewing,
+    groupReference: `Group/appointment-viewing-${REPOSITORY_SAFE_EXAMPLES.resourceUuid}`,
+    assignedAt,
+  }
+  const plan = buildOrganizationControllerWorkflowAssignment({ ...input, capabilities: [AppointmentReadSearch] })
+
+  assert.equal(plan.authorization.resource.meta.claims['Consent.action'], 'organization/Appointment.rs')
+  for (const capability of [AppointmentCruds, ScheduleCruds, SlotCruds]) {
+    assert.throws(
+      () => buildOrganizationControllerWorkflowAssignment({ ...input, capabilities: [AppointmentReadSearch, capability] }),
+      /organization_workflow_group_capability_forbidden/u,
+    )
+  }
+})
+
+test('selects appointment reader roles from the registered sector and organization type', () => {
+  const { HealthCare, AnimalCare, HealthResearch } = DataspaceSectors
+  const { Dentist, Hospital, MedicalClinic, VeterinaryCare } = SchemaOrgOrganizationTypes
+  const roles = HealthcareActorRoles
+
+  assert.deepEqual(appointmentViewingDefaultRoles(HealthCare, Dentist), [
+    roles.Receptionist, roles.MedicalSecretary, roles.AdministrativeAssistant, roles.Dentist,
+  ])
+  for (const type of [Hospital, MedicalClinic]) {
+    const allowed = appointmentViewingDefaultRoles(HealthCare, type)
+    assert.ok(allowed.includes(roles.AdministrativeAssistant))
+    assert.ok(allowed.includes(roles.GeneralistMedicalPractitioner))
+    assert.ok(allowed.includes(roles.NursingProfessional))
+    assert.ok(!allowed.includes(roles.Dentist))
+  }
+  assert.deepEqual(appointmentViewingDefaultRoles(AnimalCare, VeterinaryCare), [
+    roles.Receptionist, roles.AdministrativeAssistant, roles.Veterinarian, roles.VeterinaryTechnicianOrAssistant,
+  ])
+  assert.deepEqual(appointmentViewingDefaultRoles(HealthResearch, Hospital), [])
+  assert.deepEqual(appointmentViewingDefaultRoles(HealthCare, VeterinaryCare), [])
 })

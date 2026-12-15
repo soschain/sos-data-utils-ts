@@ -1,5 +1,8 @@
 // Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0.
 import { createHash } from 'node:crypto'
+import { SchemaOrgOrganizationTypes } from 'antifraud-data-utils-ts/schema-org-types'
+import { DataspaceSectors } from './dataspace-sectors.js'
+import { HealthcareActorRoles } from './healthcare-roles.js'
 import { HealthcareConsentPurposes } from 'fhir-data-utils-ts'
 import {
   ClaimConsent,
@@ -21,6 +24,7 @@ import {
 export const OrganizationWorkflowCapabilities = Object.freeze({
   EncounterCruds: 'organization/Encounter.cruds',
   EncounterHistoryCruds: 'organization/EncounterHistory.cruds',
+  AppointmentReadSearch: 'organization/Appointment.rs',
   AppointmentCruds: 'organization/Appointment.cruds',
   ScheduleCruds: 'organization/Schedule.cruds',
   SlotCruds: 'organization/Slot.cruds',
@@ -38,6 +42,7 @@ export type OrganizationWorkflowCapability =
 export const OrganizationWorkflowGroupKinds = Object.freeze({
   EncounterOperations: 'encounter-operations',
   SchedulingOperations: 'scheduling-operations',
+  AppointmentViewing: 'appointment-viewing',
   ClinicalContribution: 'clinical-contribution',
   SubjectRegistration: 'subject-registration',
   PublicCommunicationRequestPublishing: 'public-communication-request-publishing',
@@ -45,6 +50,29 @@ export const OrganizationWorkflowGroupKinds = Object.freeze({
 
 export type OrganizationWorkflowGroupKind =
   typeof OrganizationWorkflowGroupKinds[keyof typeof OrganizationWorkflowGroupKinds]
+
+type AppointmentViewerRole = typeof HealthcareActorRoles[keyof typeof HealthcareActorRoles]
+const roles = HealthcareActorRoles
+const types = SchemaOrgOrganizationTypes
+const administration = [roles.Receptionist, roles.MedicalSecretary, roles.AdministrativeAssistant]
+const humanCareReaders = Object.freeze([
+  ...administration, roles.MedicalDoctors, roles.GeneralistMedicalPractitioner,
+  roles.SpecialistMedicalPractitioner, roles.NursingProfessional,
+])
+const noDefaultReaders = Object.freeze([])
+const appointmentReaderTemplates = new Map<string, readonly AppointmentViewerRole[]>([
+  [`${DataspaceSectors.HealthCare} ${types.Dentist}`, Object.freeze([...administration, roles.Dentist])],
+  [`${DataspaceSectors.HealthCare} ${types.MedicalClinic}`, humanCareReaders],
+  [`${DataspaceSectors.HealthCare} ${types.Hospital}`, humanCareReaders],
+  [`${DataspaceSectors.AnimalCare} ${types.VeterinaryCare}`, Object.freeze([
+    roles.Receptionist, roles.AdministrativeAssistant, roles.Veterinarian, roles.VeterinaryTechnicianOrAssistant,
+  ])],
+])
+
+/** Onboarding defaults for verified staff; each employee still needs an active workflow assignment. */
+export function appointmentViewingDefaultRoles(sector: string, organizationType: string): readonly AppointmentViewerRole[] {
+  return appointmentReaderTemplates.get(`${sector} ${organizationType}`) ?? noDefaultReaders
+}
 
 export type OrganizationWorkflowGroupEntry = Readonly<{
   type: 'Group-v5.0.0'
@@ -112,6 +140,9 @@ const CAPABILITIES_BY_GROUP: Readonly<Record<OrganizationWorkflowGroupKind, Read
       OrganizationWorkflowCapabilities.AppointmentCruds,
       OrganizationWorkflowCapabilities.ScheduleCruds,
       OrganizationWorkflowCapabilities.SlotCruds,
+    ]),
+    [OrganizationWorkflowGroupKinds.AppointmentViewing]: new Set([
+      OrganizationWorkflowCapabilities.AppointmentReadSearch,
     ]),
     [OrganizationWorkflowGroupKinds.ClinicalContribution]: new Set([
       OrganizationWorkflowCapabilities.CompositionCuds,
@@ -316,6 +347,7 @@ function exactInstant(value: string): string {
 function workflowGroupName(groupKind: OrganizationWorkflowGroupKind): string {
   if (groupKind === OrganizationWorkflowGroupKinds.EncounterOperations) return 'Encounter operations'
   if (groupKind === OrganizationWorkflowGroupKinds.SchedulingOperations) return 'Scheduling operations'
+  if (groupKind === OrganizationWorkflowGroupKinds.AppointmentViewing) return 'Appointment viewing'
   if (groupKind === OrganizationWorkflowGroupKinds.SubjectRegistration) return 'Subject registration'
   if (groupKind === OrganizationWorkflowGroupKinds.PublicCommunicationRequestPublishing) return 'Public alert publishing'
   return 'Clinical contribution'

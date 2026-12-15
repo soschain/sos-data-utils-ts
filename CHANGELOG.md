@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Add an appointment-viewing workforce grant with organization-scoped read and search authority. Scheduling and booking changes retain their existing management grants. Define onboarding reader defaults for human medical facilities, dental clinics and veterinary clinics.
+
 ## 0.8.12 - 2026-12-15
 
 - Encode an explicit private identifier discovery choice for routine or emergency treatment without changing the lookup key.
