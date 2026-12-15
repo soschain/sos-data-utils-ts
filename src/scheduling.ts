@@ -204,7 +204,24 @@ export function expandAvailability(input: Readonly<{
   for (const exception of input.exceptions) {
     const [start, end] = validateRange(exception.startTime, exception.endTime, 'availability_exception_invalid')
     if (exception.recurrence.dayOfWeek < 0 || exception.recurrence.dayOfWeek > 6 || (exception.recurrence.frequency === 'monthly' && (!Number.isInteger(exception.recurrence.ordinal) || exception.recurrence.ordinal! < 1 || exception.recurrence.ordinal! > 5))) throw new Error('availability_exception_recurrence_invalid')
-    for (const date of allDates) { if (!matchesExceptionDate(date, exception.recurrence)) continue; for (const locationReference of exception.locationReferences) for (let cursor = start; cursor + input.slotMinutes <= end; cursor += input.slotMinutes) { const localStart = timeFromMinutes(cursor); const localEnd = timeFromMinutes(cursor + input.slotMinutes); const key = slotKey(locationReference, date, localStart, localEnd); if (exception.effect === 'restrict') base.delete(key); else base.set(key, { localDate: date, localStart, localEnd, locationReference }) } }
+    const affectedDates = allDates.filter(date => matchesExceptionDate(date, exception.recurrence))
+    if (exception.effect === 'restrict') {
+      const affected = new Set(affectedDates)
+      for (const [key, slot] of base) {
+        if (affected.has(slot.localDate) && exception.locationReferences.includes(slot.locationReference)
+          && minutes(slot.localStart) < end && start < minutes(slot.localEnd)) base.delete(key)
+      }
+      continue
+    }
+    for (const date of affectedDates) {
+      for (const locationReference of exception.locationReferences) {
+        for (let cursor = start; cursor + input.slotMinutes <= end; cursor += input.slotMinutes) {
+          const localStart = timeFromMinutes(cursor)
+          const localEnd = timeFromMinutes(cursor + input.slotMinutes)
+          base.set(slotKey(locationReference, date, localStart, localEnd), { localDate: date, localStart, localEnd, locationReference })
+        }
+      }
+    }
   }
   return Object.freeze([...base.values()].sort((left, right) => slotKey(left.locationReference, left.localDate, left.localStart, left.localEnd).localeCompare(slotKey(right.locationReference, right.localDate, right.localStart, right.localEnd))).map(slot => {
     const start = zonedInstant(slot.localDate, slot.localStart, input.timeZone); const end = zonedInstant(slot.localDate, slot.localEnd, input.timeZone)
