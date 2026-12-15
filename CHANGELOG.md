@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 0.8.13 - 2026-12-15
+
 - Preserve HL7 `NI` as a distinct person identifier for jurisdiction-scoped, consented chart discovery.
 
 - Project a donor’s matching AppointmentResponse alongside the appointment’s lifecycle status.
