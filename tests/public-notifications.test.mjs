@@ -7,6 +7,7 @@ import {
   AnimalPublicServiceSpecies,
   assertPublicNotificationDatasetName,
   evaluatePublicNotificationDelivery,
+  humanDonationNotificationTopics,
   normalizeAnimalPublicServiceMarketplaceQuery,
   normalizeNotificationComposerDraft,
   normalizePublicNotificationRecord,
@@ -45,6 +46,17 @@ test('normalizes the card-scoped animal marketplace query without treating the c
   assert.throws(() => normalizeAnimalPublicServiceMarketplaceQuery({
     subjectKind: 'animal', species: 'horse', purpose: 'blood-donation', jurisdiction: 'CA-BC',
   }), /animal_public_service_species_invalid/);
+});
+
+test('offers both portals the same eight exact ABO/Rh channels and a separate plasma channel', () => {
+  const topics = humanDonationNotificationTopics('CA-BC');
+  assert.deepEqual(topics.map(({ label }) => label), ['O+', 'O−', 'A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'Plasma']);
+  assert.equal(new Set(topics.map(({ datasetName }) => datasetName)).size, 9);
+  assert.equal(topics.find(({ label }) => label === 'A−').datasetName, BLOOD_DATASET);
+  assert.equal(topics.at(-1).datasetName, PLASMA_DATASET);
+  assert.ok(topics.every(({ datasetName }) => assertPublicNotificationDatasetName(datasetName) === datasetName));
+  assert.ok(humanDonationNotificationTopics('ES-MD').every(({ datasetName }) => datasetName.startsWith('es-md_')));
+  assert.throws(() => humanDonationNotificationTopics('CA'), /public_notification_dataset_invalid/);
 });
 
 test('accepts only the bounded readable MVP dataset families', () => {
