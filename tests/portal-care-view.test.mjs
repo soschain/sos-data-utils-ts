@@ -1,4 +1,4 @@
-// Flow contract: Demo and Network share one care presentation projection without persisting UI DTOs, losing unseen claims, changing ownership or accepting invalid periods.
+// Flow contract: Demo and Network share one care presentation projection without persisting UI DTOs, losing unseen claims, changing ownership or accepting invalid periods. Attendance comes from the matching AppointmentResponse and preserves Appointment status.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {portalCareViewFromEntry,portalCareEntryFromView} from '../dist/portal-care-view.js'
@@ -51,4 +51,20 @@ test('the existing Task.note wire field survives form edits and readback',()=>{
   // The literal is the established Network wire field being retained by this contract.
   assert.equal(entry.claims['Task.note'],'Reminder instructions')
   assert.equal(portalCareViewFromEntry(entry).notes,'Reminder instructions')
+})
+
+test('attendance readback uses the matching response while retaining the booked status and revision',()=>{
+  const [appointment]=entries
+  const when='2030-01-02T13:00:00.000Z'
+  const response={entryId:'confirmed',reference:'AppointmentResponse/confirmed',resourceType:'AppointmentResponse',claims:{
+    'AppointmentResponse.appointment':appointment.reference,'AppointmentResponse.part-status':'accepted','AppointmentResponse._lastUpdated':when,
+  }}
+  const confirmed=portalCareViewFromEntry(appointment,3,{confirmation:response,canConfirm:false})
+  assert.equal(confirmed.status,appointment.claims[AppointmentClaim.Status])
+  assert.equal(confirmed.revision,3)
+  assert.equal(confirmed.attendanceConfirmedAt,when)
+  assert.equal(confirmed.canConfirmAttendance,false)
+  const unrelated={...response,claims:{...response.claims,'AppointmentResponse.appointment':'Appointment/unrelated'}}
+  assert.equal(portalCareViewFromEntry(appointment,3,{confirmation:unrelated}).attendanceConfirmedAt,undefined)
+  assert.equal(portalCareViewFromEntry(appointment,3,{canConfirm:true}).canConfirmAttendance,true)
 })

@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Project a donor’s matching AppointmentResponse alongside the appointment’s lifecycle status.
+
 - Remove all calendar slots that overlap a service closure, even when the closure begins or ends between slot boundaries.
 
 - Share exact regional ABO/Rh and plasma topic names between publishers and subscribers.
