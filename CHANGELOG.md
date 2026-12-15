@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Share exact regional ABO/Rh and plasma topic names between publishers and subscribers.
+
 - Share service appointment acceptance, cancellation, arrival and completion rules using canonical Appointment statuses.
 
 ## 0.8.11 - 2026-12-11
