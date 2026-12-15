@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Share service appointment acceptance, cancellation, arrival and completion rules using canonical Appointment statuses.
+
 ## 0.8.11 - 2026-12-11
 
 - Build an R4/R5 insurance coverage Bundle from bound beneficiary, insurer,

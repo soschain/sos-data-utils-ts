@@ -23,6 +23,34 @@ export const AppointmentStatuses = Object.freeze({
   Cancelled: 'cancelled', NoShow: 'noshow', EnteredInError: 'entered-in-error', CheckedIn: 'checked-in', Waitlist: 'waitlist',
 } as const)
 
+const serviceAppointmentTransitions = Object.freeze({
+  accept: { from: [AppointmentStatuses.Proposed, AppointmentStatuses.Pending], to: AppointmentStatuses.Booked },
+  reject: { from: [AppointmentStatuses.Proposed, AppointmentStatuses.Pending], to: AppointmentStatuses.Cancelled },
+  cancel: { from: [AppointmentStatuses.Booked], to: AppointmentStatuses.Cancelled },
+  'record-arrival': { from: [AppointmentStatuses.Booked], to: AppointmentStatuses.Arrived },
+  complete: { from: [AppointmentStatuses.Arrived, AppointmentStatuses.CheckedIn], to: AppointmentStatuses.Fulfilled },
+})
+
+export type ServiceAppointmentAction = keyof typeof serviceAppointmentTransitions
+
+export function isServiceAppointmentAction(action: unknown): action is ServiceAppointmentAction {
+  return typeof action === 'string' && Object.hasOwn(serviceAppointmentTransitions, action)
+}
+
+/** Applies appointment status rules. The host checks actor authority and reserves capacity separately. */
+export function serviceAppointmentStatusAfterAction(status: string, action: unknown) {
+  if (!isServiceAppointmentAction(action)) return undefined
+  const transition = serviceAppointmentTransitions[action]
+  return status === transition.to || (transition.from as readonly string[]).includes(status) ? transition.to : undefined
+}
+
+/** Available actions omit completed transitions, although replays remain safe. */
+export function serviceAppointmentActionsForStatus(status: string): readonly ServiceAppointmentAction[] {
+  return (Object.keys(serviceAppointmentTransitions) as ServiceAppointmentAction[]).filter(action =>
+    (serviceAppointmentTransitions[action].from as readonly string[]).includes(status),
+  )
+}
+
 /** Official FHIR R5 Slot resource-specific SearchParameter codes. */
 export const SlotSearchParameters = Object.freeze(SlotR5SearchParameterCatalog.map(definition => definition.claim.slice('Slot.'.length)))
 
