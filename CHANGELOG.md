@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Preserve the exact FHIR assigning namespace and value in authority-scoped Subject links. These links keep distinct lookup keys from legacy identifiers and from the same identifier issued by another authority.
+
 ## 0.8.13 - 2026-12-15
 
 - Preserve HL7 `NI` as a distinct person identifier for jurisdiction-scoped, consented chart discovery.

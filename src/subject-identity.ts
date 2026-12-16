@@ -4,6 +4,7 @@ import { HealthcareConsentPurposes } from 'fhir-data-utils-ts';
 import type { BundleEntry } from './bundle-contract.js';
 
 export const SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM = 'soschain.Subject.discoveryPurpose';
+export const SUBJECT_IDENTITY_IDENTIFIER_SYSTEM_CLAIM = 'soschain.Subject.identifierSystem';
 export type SubjectIdentityDiscoveryPurpose =
   | typeof HealthcareConsentPurposes.Treatment
   | typeof HealthcareConsentPurposes.EmergencyTreatment;
@@ -22,12 +23,16 @@ export type SubjectIdentityInput = Readonly<{
   codingSystem: string;
   /** ISO jurisdiction for scoped identifiers; empty for a global identifier. */
   jurisdiction: string;
+  /** Exact FHIR Identifier.system for an identifier issued in a separate namespace. */
+  identifierSystem?: string;
   codeValue: string;
   /** Explicit controller choice. Omission leaves the choice unspecified and an empty list withdraws it. */
   discoveryPurposes?: readonly SubjectIdentityDiscoveryPurpose[];
   /** Additional encrypted claims; canonical identifier and sameAs keys cannot be overridden. */
   additionalClaims?: Readonly<Record<string, unknown>>;
 }>;
+
+type SubjectIdentifierKey = Pick<SubjectIdentityInput, 'codingSystem' | 'jurisdiction' | 'identifierSystem' | 'codeValue'>;
 
 /** Normalized association recovered from one Subject collection entry. */
 export type SubjectIdentityAssociation = SubjectIdentityInput & Readonly<{
@@ -71,16 +76,17 @@ const DID_WEB_PATTERN = /^did:web:[^\s#?]+$/;
  * Contract:
  * - canonical input is `codingSystem|jurisdiction-or-empty|codeValue`;
  * - an empty jurisdiction is explicit, producing `||` for global identifiers;
- * - values use the existing individual-identifier uppercase normalization;
+ * - unqualified values use the existing individual-identifier uppercase normalization;
+ * - an explicit identifier system adds a component before the exact, case-sensitive value;
  * - `|` is forbidden in every component to keep the encoding unambiguous.
  */
-export function buildSubjectIdentifierToken(
-  input: Pick<SubjectIdentityInput, 'codingSystem' | 'jurisdiction' | 'codeValue'>,
-): string {
+export function buildSubjectIdentifierToken(input: SubjectIdentifierKey): string {
   const codingSystem = normalizeTokenPart(input.codingSystem, 'codingSystem');
   const jurisdiction = normalizeJurisdiction(input.jurisdiction);
-  const codeValue = normalizeTokenPart(input.codeValue, 'codeValue').toUpperCase();
-  return `${codingSystem}|${jurisdiction}|${codeValue}`;
+  const codeValue = normalizeIdentifierValue(input.codeValue, input.identifierSystem);
+  if (input.identifierSystem === undefined) return `${codingSystem}|${jurisdiction}|${codeValue}`;
+  const identifierSystem = validateIdentifierSystem(input.identifierSystem);
+  return `${codingSystem}|${jurisdiction}|${identifierSystem}|${codeValue}`;
 }
 
 /**
@@ -90,9 +96,7 @@ export function buildSubjectIdentifierToken(
  * The raw identifier remains in the encrypted Subject collection and is never
  * included in the Fabric payload.
  */
-export function buildSubjectIdentifierAssetId(
-  input: Pick<SubjectIdentityInput, 'codingSystem' | 'jurisdiction' | 'codeValue'>,
-): string {
+export function buildSubjectIdentifierAssetId(input: SubjectIdentifierKey): string {
   return `urn:multibase:${encodeMultibaseSha3(buildSubjectIdentifierToken(input), 384)}`;
 }
 
@@ -148,11 +152,15 @@ export function buildSubjectIdentityBundleEntry(
   if (input.subjectKind === 'person' && !jurisdiction) {
     throw new TypeError('Person identity jurisdiction is required.');
   }
-  const codeValue = normalizeTokenPart(input.codeValue, 'codeValue').toUpperCase();
-  const assetId = buildSubjectIdentifierAssetId({ codingSystem, jurisdiction, codeValue });
+  const identifierSystem = input.identifierSystem;
+  const codeValue = normalizeIdentifierValue(input.codeValue, identifierSystem);
+  const assetId = buildSubjectIdentifierAssetId({ codingSystem, jurisdiction, identifierSystem, codeValue });
   const claimPrefix = `org.schema.${resourceType}`;
   if (input.additionalClaims && Object.hasOwn(input.additionalClaims, SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM)) {
     throw new TypeError('Subject identity discovery must use discoveryPurposes.');
+  }
+  if (input.additionalClaims && Object.hasOwn(input.additionalClaims, SUBJECT_IDENTITY_IDENTIFIER_SYSTEM_CLAIM)) {
+    throw new TypeError('Subject identity assigning authority must use identifierSystem.');
   }
   const discoveryPurposes = input.discoveryPurposes === undefined ? undefined
     : normalizeDiscoveryPurposes(input.discoveryPurposes).join(',');
@@ -168,6 +176,7 @@ export function buildSubjectIdentityBundleEntry(
         claims: {
           ...(input.additionalClaims || {}),
           ...(discoveryPurposes === undefined ? {} : { [SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM]: discoveryPurposes }),
+          ...(identifierSystem === undefined ? {} : { [SUBJECT_IDENTITY_IDENTIFIER_SYSTEM_CLAIM]: identifierSystem }),
           [`${claimPrefix}.identifier`]: assetId,
           [`${claimPrefix}.identifier.additionalType`]: codingSystem,
           [`${claimPrefix}.identifier.jurisdiction`]: jurisdiction,
@@ -194,13 +203,18 @@ export function readSubjectIdentityBundleEntry(entry: BundleEntry): SubjectIdent
   const cardId = String(claims[`${prefix}.sameAs`] || '').trim();
   const codingSystem = String(claims[`${prefix}.identifier.additionalType`] || '').trim();
   const jurisdiction = normalizeJurisdiction(String(claims[`${prefix}.identifier.jurisdiction`] || ''));
-  const codeValue = String(claims[`${prefix}.identifier.value`] || '').trim();
+  const identifierSystem = claims[SUBJECT_IDENTITY_IDENTIFIER_SYSTEM_CLAIM];
+  if (identifierSystem !== undefined && typeof identifierSystem !== 'string') {
+    throw new TypeError('Subject identity identifierSystem claim must be a string.');
+  }
+  const value = claims[`${prefix}.identifier.value`];
+  const codeValue = identifierSystem === undefined ? String(value || '').trim() : normalizeIdentifierValue(value, identifierSystem);
   if (!STABLE_CARD_ID_PATTERN.test(cardId)) throw new TypeError('Subject identity sameAs must contain one stable card URI.');
   if (subjectKind === 'person' && !jurisdiction) throw new TypeError('Person identity jurisdiction is required.');
-  const assetId = buildSubjectIdentifierAssetId({ codingSystem, jurisdiction, codeValue });
+  const assetId = buildSubjectIdentifierAssetId({ codingSystem, jurisdiction, identifierSystem, codeValue });
   const claimedAssetId = String(claims[`${prefix}.identifier`] || entry.resource?.id || entry.id || '').trim();
   if (claimedAssetId && claimedAssetId !== assetId) {
-    throw new TypeError('Subject identity identifier does not match codingSystem|jurisdiction|codeValue.');
+    throw new TypeError('Subject identity identifier does not match its lookup fields.');
   }
   const discovery = claims[SUBJECT_IDENTITY_DISCOVERY_PURPOSE_CLAIM];
   if (discovery !== undefined && typeof discovery !== 'string') {
@@ -210,8 +224,25 @@ export function readSubjectIdentityBundleEntry(entry: BundleEntry): SubjectIdent
     : normalizeDiscoveryPurposes(discovery ? discovery.split(',') : []);
   return {
     subjectKind, resourceType, cardId, codingSystem, jurisdiction, codeValue, assetId,
+    ...(identifierSystem === undefined ? {} : { identifierSystem }),
     ...(discoveryPurposes === undefined ? {} : { discoveryPurposes }),
   };
+}
+
+function validateIdentifierSystem(value: string): string {
+  if (typeof value !== 'string' || value.length > 256 || !/^(?:https?:\/\/|urn:)[^|\s]+$/u.test(value)
+    || /[\u0000-\u001f\u007f]/u.test(value) || !URL.canParse(value)) {
+    throw new TypeError('Subject identity identifierSystem must be an exact HTTP URI or URN.');
+  }
+  return value;
+}
+
+function normalizeIdentifierValue(value: unknown, identifierSystem?: string): string {
+  if (identifierSystem === undefined) return normalizeTokenPart(String(value || ''), 'codeValue').toUpperCase();
+  if (typeof value !== 'string' || !value || value.length > 256 || value !== value.trim() || /[|\u0000-\u001f\u007f]/u.test(value)) {
+    throw new TypeError('Subject identity codeValue must be an exact FHIR identifier value.');
+  }
+  return value;
 }
 
 function normalizeDiscoveryPurposes(input: unknown): SubjectIdentityDiscoveryPurpose[] {

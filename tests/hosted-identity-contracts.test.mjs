@@ -59,6 +59,38 @@ test('preserves NI separately from NN when linking an identifier for emergency c
  assert.equal(linked.codingSystem, 'org.hl7.terminology.CodeSystem.v2-0203.NI')
  assert.deepEqual(linked.discoveryPurposes, clinicalChoice.discoveryPurposes)
 })
+test('links an exact hospital patient identifier under its own assigning authority', () => {
+ const firstSystem = new URL('/hospital-a/patient-id', e.httpsBaseUrl).href
+ const secondSystem = new URL('/hospital-b/patient-id', e.httpsBaseUrl).href
+ const scoped = { ...input, codingSystem: SecureIdTypesIndividual.PatientIdentifier, codeValue: 'Chart-ab0123' }
+ const first = subject.buildSubjectIdentityBundleEntry({ ...scoped, identifierSystem: firstSystem })
+ const second = subject.buildSubjectIdentityBundleEntry({ ...scoped, identifierSystem: secondSystem })
+ assert.notEqual(first.id, second.id)
+ assert.notEqual(first.id, subject.buildSubjectIdentityBundleEntry(scoped).id)
+ assert.notEqual(first.id, subject.buildSubjectIdentityBundleEntry({
+  ...scoped, identifierSystem: firstSystem, codeValue: scoped.codeValue.toUpperCase(),
+ }).id)
+ const linked = subject.readSubjectIdentityBundleEntry(first)
+ assert.equal(linked.identifierSystem, firstSystem)
+ assert.equal(linked.codeValue, scoped.codeValue)
+ assert.equal(subject.buildSubjectIdentifierAssetId(linked), first.id)
+
+ const claim = subject.SUBJECT_IDENTITY_IDENTIFIER_SYSTEM_CLAIM
+ const forged = structuredClone(first)
+ forged.resource.meta.claims[claim] = secondSystem
+ assert.throws(() => subject.readSubjectIdentityBundleEntry(forged), /identifier/)
+ delete forged.resource.meta.claims[claim]
+ assert.throws(() => subject.readSubjectIdentityBundleEntry(forged), /identifier/)
+ assert.throws(() => subject.buildSubjectIdentityBundleEntry({
+  ...scoped, additionalClaims: { [claim]: firstSystem },
+ }), /identifierSystem/)
+ assert.throws(() => subject.buildSubjectIdentityBundleEntry({
+  ...scoped, identifierSystem: 'hospital-a',
+ }), /identifierSystem/)
+ assert.throws(() => subject.buildSubjectIdentityBundleEntry({
+  ...scoped, identifierSystem: firstSystem, codeValue: ` ${scoped.codeValue}`,
+ }), /codeValue/)
+})
 test('builds hosted provider, organization and member DIDs without serializing private identifiers',()=>{
  const organization=did.buildOrganizationDidWeb({hostDidWeb:e.didWeb,tenantId:e.tenantId,jurisdiction:'CA',sector:'health-care'})
  assert.equal(organization,`${e.didWeb}:${e.tenantId}:cds-CA:v1:health-care`)
