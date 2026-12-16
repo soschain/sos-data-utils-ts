@@ -1,4 +1,5 @@
 import { communicationRequestFormDataToFlatClaims } from 'fhir-data-utils-ts/data';
+import { BloodDonationServiceType } from 'fhir-data-utils-ts/terminology-models';
 import { isIso3166SubdivisionForCountry } from './iso-jurisdictions.js';
 
 export const PublicNotificationStatuses = Object.freeze(['active', 'cancelled', 'expired'] as const);
@@ -222,6 +223,7 @@ const DATASET_PATTERNS = Object.freeze([
 ]);
 
 const WHOLE_BLOOD_MARKER = '_health-care_public_blood-donation_whole-blood_';
+const PLASMA_SUFFIX = '_health-care_public_blood-donation_plasmapheresis';
 
 /**
  * Normalizes the public-service filter derived from the selected animal card.
@@ -277,8 +279,16 @@ export function humanDonationNotificationTopics(jurisdiction: string): readonly 
     { label: `${group}−`, datasetName: `${prefix}${group.toLowerCase()}-rh-negative` },
   ]);
   return [...bloodGroups, {
-    label: 'Plasma', datasetName: `${region.toLowerCase()}_health-care_public_blood-donation_plasmapheresis`,
+    label: 'Plasma', datasetName: `${region.toLowerCase()}${PLASMA_SUFFIX}`,
   }];
+}
+
+/** Bind a known regional human donation channel to the service the publisher must currently provide. */
+export function humanDonationServiceTypeForDataset(datasetName: string, jurisdiction: string) {
+  const region = jurisdiction.trim().toUpperCase();
+  if (!isIso3166SubdivisionForCountry(region, region.slice(0, 2))) return undefined;
+  if (!humanDonationNotificationTopics(region).some(topic => topic.datasetName === datasetName)) return undefined;
+  return datasetName.endsWith(PLASMA_SUFFIX) ? BloodDonationServiceType.Plasma : BloodDonationServiceType.WholeBlood;
 }
 
 /**

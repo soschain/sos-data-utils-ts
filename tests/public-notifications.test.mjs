@@ -8,6 +8,7 @@ import {
   assertPublicNotificationDatasetName,
   evaluatePublicNotificationDelivery,
   humanDonationNotificationTopics,
+  humanDonationServiceTypeForDataset,
   normalizeAnimalPublicServiceMarketplaceQuery,
   normalizeNotificationComposerDraft,
   normalizePublicNotificationRecord,
@@ -16,6 +17,7 @@ import {
   publicAlertFormDataToCommunicationRequestFlatClaims,
 } from '../dist/public-notifications.js';
 import { CommunicationRequestClaim } from 'fhir-data-utils-ts/claims';
+import { BloodDonationServiceType } from 'fhir-data-utils-ts/terminology-models';
 
 const BLOOD_DATASET = 'ca-bc_health-care_public_blood-donation_whole-blood_a-rh-negative';
 const PLASMA_DATASET = 'ca-bc_health-care_public_blood-donation_plasmapheresis';
@@ -57,6 +59,19 @@ test('offers both portals the same eight exact ABO/Rh channels and a separate pl
   assert.ok(topics.every(({ datasetName }) => assertPublicNotificationDatasetName(datasetName) === datasetName));
   assert.ok(humanDonationNotificationTopics('ES-MD').every(({ datasetName }) => datasetName.startsWith('es-md_')));
   assert.throws(() => humanDonationNotificationTopics('CA'), /public_notification_dataset_invalid/);
+});
+
+test('binds regional whole-blood and plasma topics to their distinct collection services', () => {
+  for (const { datasetName, label } of humanDonationNotificationTopics('CA-BC')) {
+    const expected = label === 'Plasma' ? BloodDonationServiceType.Plasma : BloodDonationServiceType.WholeBlood;
+    assert.equal(humanDonationServiceTypeForDataset(datasetName, 'CA-BC'), expected);
+    assert.equal(humanDonationServiceTypeForDataset(datasetName, 'ES-MD'), undefined);
+  }
+  assert.equal(humanDonationServiceTypeForDataset(BLOOD_DATASET, 'ca-bc'), BloodDonationServiceType.WholeBlood);
+  for (const dataset of [PLATELET_DATASET, ANIMAL_BLOOD_DATASET, HEAT_DATASET, PLASMA_DATASET + '-extra']) {
+    assert.equal(humanDonationServiceTypeForDataset(dataset, 'CA-BC'), undefined);
+  }
+  assert.equal(humanDonationServiceTypeForDataset(PLASMA_DATASET, 'CA'), undefined);
 });
 
 test('accepts only the bounded readable MVP dataset families', () => {

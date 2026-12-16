@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Bind exact regional whole-blood and plasma notice topics to their corresponding collection service types so publishing and discovery can enforce the same rule.
+
 ## 0.8.14 - 2026-12-15
 
 - Preserve the exact FHIR assigning namespace and value in authority-scoped Subject links. These links keep distinct lookup keys from legacy identifiers and from the same identifier issued by another authority.
