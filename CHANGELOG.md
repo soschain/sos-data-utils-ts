@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Preserve the canonical HL7 Medicare number (`MC`) in authority-scoped Subject links used for consented chart discovery.
+
 - Bind exact regional whole-blood and plasma notice topics to their corresponding collection service types so publishing and discovery can enforce the same rule.
 
 ## 0.8.14 - 2026-12-15
