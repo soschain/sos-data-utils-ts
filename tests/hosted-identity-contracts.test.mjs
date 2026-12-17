@@ -59,6 +59,21 @@ test('preserves NI separately from NN when linking an identifier for emergency c
  assert.equal(linked.codingSystem, 'org.hl7.terminology.CodeSystem.v2-0203.NI')
  assert.deepEqual(linked.discoveryPurposes, clinicalChoice.discoveryPurposes)
 })
+test('links a Medicare number separately from a national individual identifier for emergency discovery', () => {
+ const identifierSystem = new URL('/medicare', e.httpsBaseUrl).href
+ const clinicalChoice = {
+  ...input, jurisdiction: 'AU', identifierSystem,
+  discoveryPurposes: [HealthcareConsentPurposes.EmergencyTreatment],
+ }
+ const medicare = subject.buildSubjectIdentityBundleEntry({ ...clinicalChoice, codingSystem: 'MC' })
+ const individual = subject.buildSubjectIdentityBundleEntry({ ...clinicalChoice, codingSystem: 'NI' })
+ assert.notEqual(medicare.id, individual.id)
+ const linked = subject.readSubjectIdentityBundleEntry(medicare)
+ assert.equal(linked.codingSystem, 'org.hl7.terminology.CodeSystem.v2-0203.MC')
+ assert.equal(linked.identifierSystem, identifierSystem)
+ assert.deepEqual(linked.discoveryPurposes, clinicalChoice.discoveryPurposes)
+ assert.equal(subject.buildSubjectIdentifierAssetId(linked), medicare.id)
+})
 test('links an exact hospital patient identifier under its own assigning authority', () => {
  const firstSystem = new URL('/hospital-a/patient-id', e.httpsBaseUrl).href
  const secondSystem = new URL('/hospital-b/patient-id', e.httpsBaseUrl).href
