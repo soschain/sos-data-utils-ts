@@ -1,6 +1,8 @@
 <!-- Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0. -->
 # sos-data-utils-ts
 
+[SOSChain glossary](docs/GLOSSARY.md) for shared product, security and architecture terms.
+
 `license-commercial-contract` builds pure issue, purchase and indexed-search
 entries. Issue metadata binds owner, subject, RelatedPerson and invitation
 separately from recipient email/telephone claims. Explicit input fields take
