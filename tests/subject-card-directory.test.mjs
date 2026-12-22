@@ -113,6 +113,12 @@ test('account card discovery accepts an empty request and takes selectors only f
   }
 })
 
+test('publishes the signed account token binding and the maximum lifetime for a directory request', async () => {
+  const { ACCOUNT_CARD_DIRECTORY_PROOF } = await import('sos-data-utils-ts/subject-card-directory')
+  assert.deepEqual(ACCOUNT_CARD_DIRECTORY_PROOF, { tokenHashClaim: 'accountTokenHash', maximumLifetimeSeconds: 120 })
+  assert.equal(Object.isFrozen(ACCOUNT_CARD_DIRECTORY_PROOF), true)
+})
+
 test('describes a provider independently from subject kind and product brand', () => {
   const provider = createSubjectCardProviderDescriptor({
     indexProviderDid: REPOSITORY_SAFE_EXAMPLES.didWeb,

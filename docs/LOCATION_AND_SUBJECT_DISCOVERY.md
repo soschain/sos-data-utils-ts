@@ -17,6 +17,9 @@ For recovery on a new device, the account directory request contract uses
 The provider derives the account's contacts from the verified identity.
 The contract rejects a body containing a contact, card identifier or tenant
 selector. The tenant is part of the provider route.
+The signed envelope names the provider DID as its audience and carries
+`accountTokenHash`, the base64url-encoded SHA-256 digest of the presented
+account ID token. The envelope expires after at most 120 seconds.
 
 Animal cards are parsed through
 `sos-data-utils-ts/animal-card-interoperability`. Species is a separate NCBI

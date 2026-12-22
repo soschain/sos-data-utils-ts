@@ -14,6 +14,12 @@ export const ACCOUNT_CARD_DIRECTORY_ROUTE = Object.freeze({
 
 export const ACCOUNT_CARD_DIRECTORY_REQUEST: Readonly<Record<string, never>> = Object.freeze({})
 
+/** Signed envelope fields for the account request. */
+export const ACCOUNT_CARD_DIRECTORY_PROOF = Object.freeze({
+  tokenHashClaim: 'accountTokenHash',
+  maximumLifetimeSeconds: 120,
+} as const)
+
 /** Contacts and recipient authority come from verified transport, never from request fields. */
 export function assertAccountCardDirectoryRequest(body: unknown): asserts body is typeof ACCOUNT_CARD_DIRECTORY_REQUEST {
   if (!body || typeof body !== 'object'
