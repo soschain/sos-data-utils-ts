@@ -1,6 +1,26 @@
 // Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0.
 
 import { parseAnimalCardDidWeb } from './animal-card-interoperability.js'
+import { GatewayRouteFormats, GatewayRouteSections } from './gateway-response-contract.js'
+import { IdentityAuthActions } from './identity-auth-wire-contract.js'
+
+/** Tenant-scoped account lookup before a device has been enrolled. */
+export const ACCOUNT_CARD_DIRECTORY_ROUTE = Object.freeze({
+  section: GatewayRouteSections.Identity,
+  format: GatewayRouteFormats.OpenId,
+  resourceType: 'SubjectCardDirectory',
+  action: IdentityAuthActions.Search,
+} as const)
+
+export const ACCOUNT_CARD_DIRECTORY_REQUEST: Readonly<Record<string, never>> = Object.freeze({})
+
+/** Contacts and recipient authority come from verified transport, never from request fields. */
+export function assertAccountCardDirectoryRequest(body: unknown): asserts body is typeof ACCOUNT_CARD_DIRECTORY_REQUEST {
+  if (!body || typeof body !== 'object'
+    || Object.getPrototypeOf(body) !== Object.prototype || Reflect.ownKeys(body).length !== 0) {
+    throw new TypeError('Account card directory request body must be an empty object.')
+  }
+}
 
 export type SubjectCardProvider = 'unid' | 'vetchain'
 export type HumanSubjectRelationship = 'self' | 'controller' | 'caregiver' | 'professional'
