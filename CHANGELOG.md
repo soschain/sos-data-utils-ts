@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Use FHIR Data Utils 0.8.7 to convert the seven emergency support panel definitions and versioned responses to flat claims. Preserve coded support answers and the references selected for Active Diagnoses.
+
 - Define the tenant-scoped account card directory request with an empty body, so only authenticated identity can select records before device enrollment.
 
 ## 0.8.15 - 2026-12-17
