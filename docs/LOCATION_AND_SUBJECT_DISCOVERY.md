@@ -12,6 +12,15 @@ subject kind and final relationship vocabulary. Directory discovery never
 grants access: every protected operation still requires its consent, policy
 and provider-issued authorization evidence.
 
+For recovery on a new device, the account directory request contract uses
+`ACCOUNT_CARD_DIRECTORY_ROUTE` and an empty JSON object as the protected body.
+The provider derives the account's contacts from the verified identity.
+The contract rejects a body containing a contact, card identifier or tenant
+selector. The tenant is part of the provider route.
+The signed envelope names the provider DID as its audience and carries
+`accountTokenHash`, the base64url-encoded SHA-256 digest of the presented
+account ID token. The envelope expires after at most 120 seconds.
+
 Animal cards are parsed through
 `sos-data-utils-ts/animal-card-interoperability`. Species is a separate NCBI
 Taxonomy code resolved from governed flat claims; it is never guessed from a

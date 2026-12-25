@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Define the tenant-scoped account card directory request with an empty body, so only authenticated identity can select records before device enrollment.
+
 ## 0.8.15 - 2026-12-17
 
 - Preserve the canonical HL7 Medicare number (`MC`) in authority-scoped Subject links used for consented chart discovery.

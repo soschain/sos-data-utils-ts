@@ -91,6 +91,34 @@ test('does not expose product-prefixed or temporary compatibility names', async 
   assert.equal('SoschainCardDirectoryEntry' in contract, false)
 })
 
+test('account card discovery accepts an empty request and takes selectors only from verified identity', async () => {
+  const {
+    ACCOUNT_CARD_DIRECTORY_ROUTE,
+    ACCOUNT_CARD_DIRECTORY_REQUEST,
+    assertAccountCardDirectoryRequest,
+  } = await import('sos-data-utils-ts/subject-card-directory')
+
+  assert.deepEqual(ACCOUNT_CARD_DIRECTORY_ROUTE, {
+    section: 'identity', format: 'openid', resourceType: 'SubjectCardDirectory', action: '_search',
+  })
+  assert.deepEqual(ACCOUNT_CARD_DIRECTORY_REQUEST, {})
+  assert.doesNotThrow(() => assertAccountCardDirectoryRequest(JSON.parse(JSON.stringify(ACCOUNT_CARD_DIRECTORY_REQUEST))))
+  for (const input of [
+    undefined, null, [], new Date(),
+    { email: REPOSITORY_SAFE_EXAMPLES.individualEmail },
+    { subjectDid: REPOSITORY_SAFE_EXAMPLES.didWeb },
+    { tenantId: REPOSITORY_SAFE_EXAMPLES.tenantId },
+  ]) {
+    assert.throws(() => assertAccountCardDirectoryRequest(input), /empty object/)
+  }
+})
+
+test('publishes the signed account token binding and the maximum lifetime for a directory request', async () => {
+  const { ACCOUNT_CARD_DIRECTORY_PROOF } = await import('sos-data-utils-ts/subject-card-directory')
+  assert.deepEqual(ACCOUNT_CARD_DIRECTORY_PROOF, { tokenHashClaim: 'accountTokenHash', maximumLifetimeSeconds: 120 })
+  assert.equal(Object.isFrozen(ACCOUNT_CARD_DIRECTORY_PROOF), true)
+})
+
 test('describes a provider independently from subject kind and product brand', () => {
   const provider = createSubjectCardProviderDescriptor({
     indexProviderDid: REPOSITORY_SAFE_EXAMPLES.didWeb,
