@@ -575,6 +575,10 @@
       "types": "./dist/emergency-clinical-access.d.ts",
       "default": "./dist/emergency-clinical-access.js"
     },
+    "./emergency-questionnaire": {
+      "types": "./dist/emergency-questionnaire.d.ts",
+      "default": "./dist/emergency-questionnaire.js"
+    },
     "./gateway-flow-examples": {
       "types": "./dist/gateway-flow-examples.d.ts",
       "default": "./dist/gateway-flow-examples.js"
@@ -621,7 +625,7 @@
   "dependencies": {
     "@noble/hashes": "2.4.0",
     "antifraud-data-utils-ts": "0.5.1",
-    "fhir-data-utils-ts": "0.8.5",
+    "fhir-data-utils-ts": "0.8.7",
     "pako": "2.1.0"
   },
   "publishConfig": {
