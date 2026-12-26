@@ -30,6 +30,7 @@ export const OrganizationWorkflowCapabilities = Object.freeze({
   SlotCruds: 'organization/Slot.cruds',
   CompositionCuds: 'Subject/Composition.cuds',
   CommunicationRequestCreate: 'organization/CommunicationRequest.c',
+  EmergencyPanelRead: 'organization/Communication.emergency-panel-read',
 } as const)
 
 export type OrganizationSubjectRegisterCapability =
@@ -46,6 +47,7 @@ export const OrganizationWorkflowGroupKinds = Object.freeze({
   ClinicalContribution: 'clinical-contribution',
   SubjectRegistration: 'subject-registration',
   PublicCommunicationRequestPublishing: 'public-communication-request-publishing',
+  EmergencyPanelResponse: 'emergency-panel-response',
 } as const)
 
 export type OrganizationWorkflowGroupKind =
@@ -150,6 +152,9 @@ const CAPABILITIES_BY_GROUP: Readonly<Record<OrganizationWorkflowGroupKind, Read
     [OrganizationWorkflowGroupKinds.SubjectRegistration]: new Set<OrganizationWorkflowCapability>(),
     [OrganizationWorkflowGroupKinds.PublicCommunicationRequestPublishing]: new Set([
       OrganizationWorkflowCapabilities.CommunicationRequestCreate,
+    ]),
+    [OrganizationWorkflowGroupKinds.EmergencyPanelResponse]: new Set([
+      OrganizationWorkflowCapabilities.EmergencyPanelRead,
     ]),
   })
 
@@ -350,6 +355,7 @@ function workflowGroupName(groupKind: OrganizationWorkflowGroupKind): string {
   if (groupKind === OrganizationWorkflowGroupKinds.AppointmentViewing) return 'Appointment viewing'
   if (groupKind === OrganizationWorkflowGroupKinds.SubjectRegistration) return 'Subject registration'
   if (groupKind === OrganizationWorkflowGroupKinds.PublicCommunicationRequestPublishing) return 'Public alert publishing'
+  if (groupKind === OrganizationWorkflowGroupKinds.EmergencyPanelResponse) return 'Emergency panel response'
   return 'Clinical contribution'
 }
 
