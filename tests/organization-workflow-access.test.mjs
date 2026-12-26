@@ -1,10 +1,11 @@
-// Flow contract: the controller may grant appointment viewing separately from any appointment, schedule or slot mutation.
+// Flow contract: the organization controller grants only the exact group's capabilities. Emergency response has its own permission apart from clinical and scheduling workflows.
 // Copyright 2026 Connecting Solution & Applications Ltd under the Apache License, Version 2.0.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { SchemaOrgOrganizationTypes } from 'antifraud-data-utils-ts/schema-org-types'
 import { DataspaceSectors } from '../dist/dataspace-sectors.js'
 import { HealthcareActorRoles } from '../dist/healthcare-roles.js'
+import { EmergencyProfessionalRoles } from '../dist/emergency-professional-roles.js'
 
 import {
   OrganizationWorkflowCapabilities,
@@ -37,6 +38,22 @@ const member = Object.freeze({
   accountId: REPOSITORY_SAFE_EXAMPLES.resourceUuid,
   practitionerRoleReference,
   role: memberRole,
+})
+
+test('grants emergency panel reading without any clinical workflow capability', () => {
+  const options = {
+    networkKind: 'test-network', controller, assignedAt,
+    member: { ...member, role: EmergencyProfessionalRoles.police_officer.claim },
+    groupKind: OrganizationWorkflowGroupKinds.EmergencyPanelResponse,
+    groupReference: `Group/emergency-${REPOSITORY_SAFE_EXAMPLES.resourceUuid}`,
+    capabilities: [OrganizationWorkflowCapabilities.EmergencyPanelRead],
+  }
+  const assignment = buildOrganizationControllerWorkflowAssignment(options)
+  assert.deepEqual(assignment.capabilities, ['organization/Communication.emergency-panel-read'])
+  assert.equal(assignment.authorization.resource.meta.claims['Consent.action'], assignment.capabilities[0])
+  assert.throws(() => buildOrganizationControllerWorkflowAssignment({
+    ...options, capabilities: [...options.capabilities, OrganizationWorkflowCapabilities.CompositionCuds],
+  }), /capabilit/u)
 })
 
 test('creates separate descriptive membership and active workflow authority for a Test Network controller', () => {
