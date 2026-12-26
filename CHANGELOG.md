@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 0.8.16 - 2026-12-26
+
 - Define a separate organization workflow capability for reading shared emergency panels during an assigned incident.
 
 - Use FHIR Data Utils 0.8.7 to convert the seven emergency support panel definitions and versioned responses to flat claims. Preserve coded support answers and the references selected for Active Diagnoses.
