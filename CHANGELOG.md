@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Pin published Antifraud Data Utils 0.9.0 for the institutional publication projections.
+
 - Project internal institutional notices to FHIR CommunicationRequest flat claims using the verified organization's exact employee, member and group references.
 
 - Project authorized public Antifraud publications to FHIR CommunicationRequest flat claims. Preserve the source version separately and project withdrawal as a revoked request.
