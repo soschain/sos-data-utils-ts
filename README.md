@@ -174,6 +174,9 @@ The [documentation index](docs/README.md) is the entry point for architecture,
 organization and authorization contracts, communication and emergency flows,
 interoperability guidance, public notification datasets and release policy.
 
+See [institutional publication projections](docs/PUBLIC_NOTIFICATION_DATASETS_MVP.md#public-catalogue-projection)
+for public catalogue and private dissemination mappings.
+
 See [Organization sectors and admission](docs/ORGANIZATION_SECTORS.md) for
 sector identifiers and the activities covered by each sector.
 

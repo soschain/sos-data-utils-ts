@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Project internal institutional notices to FHIR CommunicationRequest flat claims using the verified organization's exact employee, member and group references.
+
 - Project authorized public Antifraud publications to FHIR CommunicationRequest flat claims. Preserve the source version separately and project withdrawal as a revoked request.
 
 ## 0.8.17 - 2026-12-29

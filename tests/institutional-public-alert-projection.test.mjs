@@ -1,4 +1,4 @@
-// Flow contract: map a validated public institutional publication to the qualified FHIR request for its exact publisher and topic, retaining identity and revision on withdrawal and rejecting private or foreign input.
+// Flow contract: map a verified publication to its FHIR dissemination request, keeping public topics and explicitly authorized private recipients distinct and retaining revision identity on withdrawal.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildInstitutionalPublication } from 'antifraud-data-utils-ts/institutional-publication';
@@ -60,4 +60,39 @@ test('rejects private, unbounded or foreign publications before providing a FHIR
     { topic: humanDonationNotificationTopics(jurisdiction)[0].datasetName },
   ]) assert.throws(() => project({...notice, ...changes}), /institutional_public_alert_authority_mismatch/);
   assert.throws(() => project({...notice, expiresAt: undefined}), /institutional_public_alert_validity_or_identifier_invalid/);
+});
+
+test('projects an organization dissemination request to the exact verified FHIR recipients', () => {
+  const {datasetName, recipientTopicEndpointReference, ...scope} = authority;
+  const employee = 'urn:example:employee-one';
+  const member = 'urn:example:member-one';
+  const group = 'urn:example:group-one';
+  const internalTopic = 'staff-notices';
+  const internalNotice = {...notice, topic:internalTopic, audience:{type:'organization', recipients:[member, employee, group]}};
+  const route = {...scope, topic:internalTopic, authorizedRecipients:[
+    {id:group, reference:'Group/example-group'},
+    {id:member, reference:'RelatedPerson/example-member'},
+    {id:employee, reference:'PractitionerRole/example-employee'},
+  ]};
+  const send = (value = internalNotice, trusted = route) =>
+    data.projectInstitutionalOrganizationAlertToCommunicationRequest(buildInstitutionalPublication(value), trusted, 'routine');
+  const request = send();
+  assert.equal(request.publicationVersion, notice.version);
+  assert.equal(request.claims[CommunicationRequestClaim.Recipient],
+    'PractitionerRole/example-employee,Group/example-group,RelatedPerson/example-member');
+  assert.equal(request.claims[CommunicationRequestClaim.Status], 'active');
+  assert.equal(request.claims[CommunicationRequestClaim.PayloadReference], authority.payloadDocumentReference);
+  assert.equal(request.claims[PublicAlertOperationalClaim.DatasetName], undefined);
+  assert.equal(send({...internalNotice, action:'withdraw', version:'revision-two', previousVersion:notice.version,
+    changedAt:'2026-10-21T18:00:00.000Z'}).claims[CommunicationRequestClaim.Status], 'revoked');
+
+  assert.throws(() => send(notice), /authority_mismatch/);
+  assert.throws(() => send(internalNotice, {...route, organization:'other-organization'}), /authority_mismatch/);
+  for (const authorizedRecipients of [
+    route.authorizedRecipients.slice(1),
+    [...route.authorizedRecipients, {id:'urn:example:unknown', reference:'Group/foreign'}],
+    route.authorizedRecipients.map(binding => binding.id === employee
+      ? {...binding, reference:'Endpoint/example-topic'} : binding),
+    route.authorizedRecipients.map(binding => binding.id === member ? {...binding, id:employee} : binding),
+  ]) assert.throws(() => send(internalNotice, {...route, authorizedRecipients}), /recipients_invalid/);
 });
