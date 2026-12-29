@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 0.8.17 - 2026-12-29
+
 - Preserve the reviewed application identifier and PDF digest in the signed Local Network organization verification contract. Reject mixed Test Network credentials and malformed references.
 
 ## 0.8.16 - 2026-12-26
