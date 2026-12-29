@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Preserve the reviewed application identifier and PDF digest in the signed Local Network organization verification contract. Reject mixed Test Network credentials and malformed references.
+
 ## 0.8.16 - 2026-12-26
 
 - Define a separate organization workflow capability for reading shared emergency panels during an assigned incident.
