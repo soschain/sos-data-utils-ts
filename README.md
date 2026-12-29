@@ -534,6 +534,13 @@ text, URL edge joining and claim namespaces. `gateway-profile-values` contains
 the existing entry discriminators, LOINC permission tokens and bounded animal
 emergency vocabulary. Runtime identity, consent and scope checks remain required.
 
+For Local Network organization registration, `gateway-transport-contract`
+preserves the reviewed application ID and PDF digest in
+`verification.applicationProof`. The encrypted, signed transaction carries
+that reference to the Gateway for an ICA check and a host admission decision.
+The issuer keeps custody of the PDF. Test Network reviewed credentials use
+their own transaction fields.
+
 `animal-insurance-consent` is an explicit eligibility profile, separate from
 emergency authorization. It retains the existing ODRL IRIs and rejects policy
 attachments that disagree with the canonical Consent claims. Native FHIR views
