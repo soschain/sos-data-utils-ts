@@ -139,6 +139,10 @@
       "types": "./dist/bff-api.d.ts",
       "default": "./dist/bff-api.js"
     },
+    "./institutional-public-alert-projection": {
+      "types": "./dist/institutional-public-alert-projection.d.ts",
+      "default": "./dist/institutional-public-alert-projection.js"
+    },
     "./public-notifications": {
       "types": "./dist/public-notifications.d.ts",
       "default": "./dist/public-notifications.js"

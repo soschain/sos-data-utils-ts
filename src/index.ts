@@ -3,6 +3,7 @@ export * from './server-profile-secret-contract.js';
 export * from './gateway-parameter-contract.js';
 export * from './bff-api.js';
 export * from './public-notifications.js';
+export * from './institutional-public-alert-projection.js';
 export * from './emergency-clinical-access.js';
 export * from './emergency-questionnaire.js';
 export * from './public-health-statistics-policy.js';

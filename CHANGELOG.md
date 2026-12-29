@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Project authorized public Antifraud publications to FHIR CommunicationRequest flat claims. Preserve the source version separately and project withdrawal as a revoked request.
+
 ## 0.8.17 - 2026-12-29
 
 - Preserve the reviewed application identifier and PDF digest in the signed Local Network organization verification contract. Reject mixed Test Network credentials and malformed references.
