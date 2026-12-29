@@ -139,6 +139,10 @@
       "types": "./dist/bff-api.d.ts",
       "default": "./dist/bff-api.js"
     },
+    "./institutional-public-alert-projection": {
+      "types": "./dist/institutional-public-alert-projection.d.ts",
+      "default": "./dist/institutional-public-alert-projection.js"
+    },
     "./public-notifications": {
       "types": "./dist/public-notifications.d.ts",
       "default": "./dist/public-notifications.js"
@@ -624,7 +628,7 @@
   "private": false,
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "antifraud-data-utils-ts": "0.5.1",
+    "antifraud-data-utils-ts": "0.9.0",
     "fhir-data-utils-ts": "0.8.7",
     "pako": "2.1.0"
   },

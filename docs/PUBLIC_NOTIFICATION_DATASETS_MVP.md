@@ -184,6 +184,23 @@ FHIR `Communication`. It must not rewrite the request into a proprietary
 
 ## Public catalogue projection
 
+The JSON:API institutional publication owns the notice, its audience and its
+revision history. The public catalogue uses its Schema.org projection when
+the current public version is valid. For a dissemination request,
+`projectInstitutionalPublicAlertToCommunicationRequest` produces FHIR R5 flat
+claims for the approved publisher and dataset.
+
+`projectInstitutionalOrganizationAlertToCommunicationRequest` accepts an
+organization-only document and a server-authorized mapping of each recipient
+to an employee `PractitionerRole`, member `RelatedPerson` or `Group`.
+The protected payload reference points to the publication content. Use these
+claims in an audience-authorized transport and use the public projection for
+the catalogue. Record an actual
+delivery separately as a `Communication` when required. The projection tests
+verify these mappings. Portal delivery and recipient readback require
+end-to-end authorization evidence.
+[FHIR R5 CommunicationRequest](https://hl7.org/fhir/R5/communicationrequest.html)
+
 The public catalogue and the governed operational request remain separate
 views of the same publication:
 
