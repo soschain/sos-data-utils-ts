@@ -78,6 +78,30 @@ test('stops only the authenticated installation and device scope without accepti
   }
 });
 
+test('records one claims-first Observation in a bounded command without accepting an authority selector', async () => {
+  const { buildIncidentWearableCommandBundle, readIncidentWearableCommand } = await import('../dist/incident-device-observation.js');
+  const { deviceId, resource } = INCIDENT_DEVICE_CAPTURE_EXAMPLE;
+  const operationId = safe.organizationScopedResources.scheduleUuid;
+  const command = { operation: 'record', deviceId, resource };
+  const bundle = buildIncidentWearableCommandBundle({ operationId, subjectDid: safe.didWeb, command });
+  const claims = bundle.data[0].resource.meta.claims;
+  assert.equal(claims[CommunicationClaim.Identifier], operationId);
+  const payload = Buffer.from(claims[CommunicationClaim.ContentAttachmentData], 'base64').toString('utf8');
+  assert.deepEqual(readIncidentWearableCommand(JSON.parse(payload)), command);
+
+  for (const invalid of [
+    { ...command, subjectDid: safe.didWeb },
+    { ...command, grantId: 'synthetic-grant' },
+    { ...command, deviceId: '..' },
+    { ...command, resource: [resource] },
+    { ...command, resource: { ...resource, resourceType: 'Communication' } },
+    { ...command, resource: { ...resource, subject: { reference: `Patient/${safe.resourceUuid}` } } },
+    { ...command, resource: { ...resource, meta: { claims: [] } } },
+  ]) {
+    assert.throws(() => readIncidentWearableCommand(invalid), TypeError);
+  }
+});
+
 test('builds the capture through canonical vital-sign claims without an attester or native clinical fields', () => {
   const capture = INCIDENT_DEVICE_CAPTURE_EXAMPLE;
   const { resource } = capture;

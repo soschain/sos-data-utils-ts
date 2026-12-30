@@ -1,15 +1,20 @@
 import { CommunicationClaim, ObservationStatuses, ResourceTypesFhirR4 } from 'fhir-data-utils-ts';
-import { buildVitalSignObservation, type VitalSignObservationGraph } from 'fhir-data-utils-ts/vital-sign-observations';
+import { buildVitalSignObservation, ObservationClaim, type VitalSignObservationGraph } from 'fhir-data-utils-ts/vital-sign-observations';
 import { BundleTypes } from './bundle-contract.js';
 import { GatewayRouteFormats, GatewayRouteSections } from './gateway-response-contract.js';
 import { REPOSITORY_SAFE_EXAMPLES } from './repository-privacy.js';
 
 export const IncidentWearableCommunicationReference = 'urn:soschain:operation:incident-wearable';
+export const IncidentWearableCommandMaxEncodedLength = 2048;
 
 export type IncidentWearableLinkCommand = Readonly<{ operation: 'link'; deviceId: string; label: string }>;
 export type IncidentWearableStartCommand = Readonly<{ operation: 'start'; deviceId: string; incidentId: string; requestId: string }>;
 export type IncidentWearableStopCommand = Readonly<{ operation: 'stop'; deviceId: string }>;
-export type IncidentWearableCommand = IncidentWearableLinkCommand | IncidentWearableStartCommand | IncidentWearableStopCommand;
+export type IncidentWearableRecordCommand = Readonly<{
+  operation: 'record'; deviceId: string; resource: IncidentWearableObservationInput;
+}>;
+export type IncidentWearableCommand = IncidentWearableLinkCommand | IncidentWearableStartCommand
+  | IncidentWearableStopCommand | IncidentWearableRecordCommand;
 
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
 
@@ -43,7 +48,7 @@ export function readIncidentWearableCommand(value: unknown): IncidentWearableCom
     throw new TypeError('Expected an incident wearable command.');
   }
   const command = value as Record<string, unknown>;
-  const { operation, deviceId, incidentId, requestId } = command;
+  const { operation, deviceId, incidentId, requestId, resource } = command;
   if (operation === 'link') return readIncidentWearableLinkCommand(command);
   if (operation === 'stop' && Object.keys(command).length === 2 && Object.hasOwn(command, 'deviceId')
     && typeof deviceId === 'string') {
@@ -55,6 +60,11 @@ export function readIncidentWearableCommand(value: unknown): IncidentWearableCom
     && typeof incidentId === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/u.test(incidentId)
     && typeof requestId === 'string' && UUID_PATTERN.test(requestId)) {
     return { operation, deviceId, incidentId, requestId };
+  }
+  if (operation === 'record' && Object.keys(command).length === 3
+    && Object.hasOwn(command, 'deviceId') && Object.hasOwn(command, 'resource')
+    && typeof deviceId === 'string') {
+    return { operation, deviceId: identifier(deviceId, 'device'), resource: readIncidentWearableObservation(resource) };
   }
   throw new TypeError('Invalid incident wearable command.');
 }
@@ -71,6 +81,9 @@ export function buildIncidentWearableCommandBundle(input: Readonly<{
   requireIncidentSubjectDid(subjectDid);
   const command = readIncidentWearableCommand(input.command);
   const bytes = new TextEncoder().encode(JSON.stringify(command));
+  if (Math.ceil(bytes.length / 3) * 4 > IncidentWearableCommandMaxEncodedLength) {
+    throw new TypeError('Incident wearable command attachment exceeds its size limit.');
+  }
   const payload = btoa(String.fromCharCode(...bytes));
   return {
     resourceType: ResourceTypesFhirR4.Bundle,
@@ -129,6 +142,31 @@ export type IncidentDeviceObservationResource = Readonly<{
   id: string;
   meta: Readonly<{ claims: VitalSignObservationGraph['primary']['claims'] }>;
 }>;
+
+export type IncidentWearableObservationInput = Readonly<{
+  resourceType: typeof ResourceTypesFhirR4.Observation;
+  id?: string;
+  meta: Readonly<{ claims: Record<string, unknown> }>;
+}>;
+
+function object(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+/** Reads the claims envelope. Device, patient and grant authorization belong to the Gateway. */
+export function readIncidentWearableObservation(value: unknown): IncidentWearableObservationInput {
+  const resource = object(value);
+  const meta = object(resource?.meta);
+  const claims = object(meta?.claims);
+  const { id } = resource ?? {};
+  if (resource?.resourceType !== ResourceTypesFhirR4.Observation || !meta || !claims
+    || Object.keys(resource).some(field => !['resourceType', 'meta', 'id'].includes(field))
+    || Object.keys(meta).some(field => field !== 'claims')
+    || (id !== undefined && (typeof id !== 'string' || id !== claims[ObservationClaim.Identifier]))) {
+    throw new TypeError('Invalid incident device observation.');
+  }
+  return { resourceType: ResourceTypesFhirR4.Observation, ...(typeof id === 'string' && { id }), meta: { claims } };
+}
 
 export type IncidentDeviceCapture = Readonly<{
   subjectDid: string;
@@ -196,6 +234,23 @@ export function buildIncidentDeviceCapture(input: Readonly<{
     })),
   };
 }
+
+export const INCIDENT_WEARABLE_RECORD_SIGNED_BODY_EXAMPLE = buildIncidentWearableCommandBundle({
+  operationId: REPOSITORY_SAFE_EXAMPLES.organizationScopedResources.departmentUuid,
+  subjectDid: REPOSITORY_SAFE_EXAMPLES.didWeb,
+  command: {
+    operation: 'record',
+    deviceId: REPOSITORY_SAFE_EXAMPLES.wearableUuid,
+    resource: buildIncidentDeviceCapture({
+      subjectDid: REPOSITORY_SAFE_EXAMPLES.didWeb,
+      patientId: REPOSITORY_SAFE_EXAMPLES.resourceUuid,
+      deviceId: REPOSITORY_SAFE_EXAMPLES.wearableUuid,
+      readingId: REPOSITORY_SAFE_EXAMPLES.organizationScopedResources.scheduleUuid,
+      measuredAt: '2026-01-01T12:00:00.000Z',
+      heartRate: 82,
+    }).resource,
+  },
+});
 
 export function buildIncidentDeviceGatewayPath(
   context: Readonly<{ tenantId: string; jurisdiction: string; sector: string }>,
