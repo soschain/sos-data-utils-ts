@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Define signed start and stop commands for incident wearable sharing. The start command keeps its replay identifier separate from the communication receipt, and the stop command carries only the device identifier.
+
 - Define the claims-only Communication batch for linking a wearable to the selected card in a registered incident-device workflow.
 
 - Pin published Antifraud Data Utils 0.9.0 for the institutional publication projections.
