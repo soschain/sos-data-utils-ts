@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 0.8.18 - 2026-12-30
+
 - Define a bounded signed incident wearable command for recording one claims-first Observation without supplying grant authority.
 
 - Define signed start and stop commands for incident wearable sharing. The start command keeps its replay identifier separate from the communication receipt, and the stop command carries only the device identifier.
