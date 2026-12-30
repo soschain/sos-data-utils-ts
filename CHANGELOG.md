@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Define the claims-only Communication batch for linking a wearable to the selected card in a registered incident-device workflow.
+
 - Pin published Antifraud Data Utils 0.9.0 for the institutional publication projections.
 
 - Project internal institutional notices to FHIR CommunicationRequest flat claims using the verified organization's exact employee, member and group references.
