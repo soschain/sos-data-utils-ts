@@ -7,6 +7,9 @@ import { REPOSITORY_SAFE_EXAMPLES } from './repository-privacy.js';
 export const IncidentWearableCommunicationReference = 'urn:soschain:operation:incident-wearable';
 
 export type IncidentWearableLinkCommand = Readonly<{ operation: 'link'; deviceId: string; label: string }>;
+export type IncidentWearableStartCommand = Readonly<{ operation: 'start'; deviceId: string; incidentId: string; requestId: string }>;
+export type IncidentWearableStopCommand = Readonly<{ operation: 'stop'; deviceId: string }>;
+export type IncidentWearableCommand = IncidentWearableLinkCommand | IncidentWearableStartCommand | IncidentWearableStopCommand;
 
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
 
@@ -32,11 +35,41 @@ export function buildIncidentWearableLinkBundle(input: Readonly<{
   label: string;
 }>) {
   const { operationId, subjectDid, deviceId, label } = input;
-  if (!UUID_PATTERN.test(operationId)) throw new TypeError('Invalid incident wearable operation identifier.');
+  return buildIncidentWearableCommandBundle({ operationId, subjectDid, command: { operation: 'link', deviceId, label } });
+}
+
+export function readIncidentWearableCommand(value: unknown): IncidentWearableCommand {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || !Object.hasOwn(value, 'operation')) {
+    throw new TypeError('Expected an incident wearable command.');
+  }
+  const command = value as Record<string, unknown>;
+  const { operation, deviceId, incidentId, requestId } = command;
+  if (operation === 'link') return readIncidentWearableLinkCommand(command);
+  if (operation === 'stop' && Object.keys(command).length === 2 && Object.hasOwn(command, 'deviceId')
+    && typeof deviceId === 'string') {
+    return { operation, deviceId: identifier(deviceId, 'device') };
+  }
+  if (operation === 'start' && Object.keys(command).length === 4
+    && ['deviceId', 'incidentId', 'requestId'].every(field => Object.hasOwn(command, field))
+    && typeof deviceId === 'string' && UUID_PATTERN.test(deviceId)
+    && typeof incidentId === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/u.test(incidentId)
+    && typeof requestId === 'string' && UUID_PATTERN.test(requestId)) {
+    return { operation, deviceId, incidentId, requestId };
+  }
+  throw new TypeError('Invalid incident wearable command.');
+}
+
+export function buildIncidentWearableCommandBundle(input: Readonly<{
+  operationId: string;
+  subjectDid: string;
+  command: IncidentWearableCommand;
+}>) {
+  const { operationId, subjectDid } = input;
+  if (typeof operationId !== 'string' || !UUID_PATTERN.test(operationId)) {
+    throw new TypeError('Invalid incident wearable operation identifier.');
+  }
   requireIncidentSubjectDid(subjectDid);
-  const command = readIncidentWearableLinkCommand({
-    operation: 'link', deviceId, label,
-  });
+  const command = readIncidentWearableCommand(input.command);
   const bytes = new TextEncoder().encode(JSON.stringify(command));
   const payload = btoa(String.fromCharCode(...bytes));
   return {
@@ -65,6 +98,23 @@ export const INCIDENT_WEARABLE_LINK_SIGNED_BODY_EXAMPLE = buildIncidentWearableL
   subjectDid: REPOSITORY_SAFE_EXAMPLES.didWeb,
   deviceId: REPOSITORY_SAFE_EXAMPLES.wearableUuid,
   label: 'Example Bluetooth heart-rate sensor',
+});
+
+export const INCIDENT_WEARABLE_START_SIGNED_BODY_EXAMPLE = buildIncidentWearableCommandBundle({
+  operationId: REPOSITORY_SAFE_EXAMPLES.organizationScopedResources.scheduleUuid,
+  subjectDid: REPOSITORY_SAFE_EXAMPLES.didWeb,
+  command: {
+    operation: 'start',
+    deviceId: REPOSITORY_SAFE_EXAMPLES.wearableUuid,
+    incidentId: 'synthetic-incident',
+    requestId: REPOSITORY_SAFE_EXAMPLES.resourceUuid,
+  },
+});
+
+export const INCIDENT_WEARABLE_STOP_SIGNED_BODY_EXAMPLE = buildIncidentWearableCommandBundle({
+  operationId: REPOSITORY_SAFE_EXAMPLES.organizationScopedResources.departmentUuid,
+  subjectDid: REPOSITORY_SAFE_EXAMPLES.didWeb,
+  command: { operation: 'stop', deviceId: REPOSITORY_SAFE_EXAMPLES.wearableUuid },
 });
 
 export const IncidentDeviceObservationActions = Object.freeze({

@@ -1,4 +1,4 @@
-// Flow contract: Personal links a wearable through a bounded Communication command, uploads a claims-first heart-rate Observation and Professional performs an incident-scoped lookup through the same SOS contract.
+// Flow contract: Personal uses bounded Communication commands to link a wearable and start or stop sharing, uploads a claims-first heart-rate Observation and Professional performs an incident-scoped lookup through the same SOS contract.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CommunicationClaim } from 'fhir-data-utils-ts';
@@ -44,6 +44,38 @@ test('writes a claims-only wearable link Bundle with a UTF-8 attachment', async 
   const payload = Buffer.from(claims[CommunicationClaim.ContentAttachmentData], 'base64').toString('utf8');
   assert.deepEqual(JSON.parse(payload), { operation: 'link', deviceId: safe.wearableUuid, label: 'Pulsómetro' });
   assert.equal(INCIDENT_WEARABLE_LINK_SIGNED_BODY_EXAMPLE.data.length, 1);
+});
+
+test('binds a start command to one incident and preserves its separate request and receipt identifiers', async () => {
+  const { buildIncidentWearableCommandBundle, readIncidentWearableCommand } = await import('../dist/incident-device-observation.js');
+  const { incidentId, deviceId, requestId } = INCIDENT_WEARABLE_SHARE_EXAMPLE;
+  const operationId = safe.organizationScopedResources.scheduleUuid;
+  const command = { operation: 'start', incidentId, deviceId, requestId };
+  const bundle = buildIncidentWearableCommandBundle({ operationId, subjectDid: safe.didWeb, command });
+  assert.equal(bundle.data.length, 1);
+  const claims = bundle.data[0].resource.meta.claims;
+  assert.equal(claims[CommunicationClaim.Identifier], operationId);
+  const payload = Buffer.from(claims[CommunicationClaim.ContentAttachmentData], 'base64').toString('utf8');
+  assert.deepEqual(readIncidentWearableCommand(JSON.parse(payload)), command);
+  for (const invalid of [
+    { ...command, responderDid: safe.subjectCardProviders.humanIndexDid },
+    { ...command, incidentId: 'short' }, { ...command, requestId: '-' }, { ...command, deviceId: 'invalid' },
+    { operation: 'start', incidentId, deviceId },
+  ]) {
+    assert.throws(() => readIncidentWearableCommand(invalid), TypeError);
+  }
+});
+
+test('stops only the authenticated installation and device scope without accepting an authority selector', async () => {
+  const { readIncidentWearableCommand } = await import('../dist/incident-device-observation.js');
+  const stop = { operation: 'stop', deviceId: 'synthetic-monitor' };
+  assert.deepEqual(readIncidentWearableCommand(stop), stop);
+  for (const invalid of [
+    { ...stop, incidentId: INCIDENT_DEVICE_READ_EXAMPLE.incidentId },
+    { ...stop, subjectDid: safe.didWeb }, { ...stop, deviceId: '..' },
+  ]) {
+    assert.throws(() => readIncidentWearableCommand(invalid), TypeError);
+  }
 });
 
 test('builds the capture through canonical vital-sign claims without an attester or native clinical fields', () => {
