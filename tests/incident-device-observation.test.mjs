@@ -1,6 +1,7 @@
-// Flow contract: Personal uploads one claims-first heart-rate Observation and Professional performs an incident-scoped lookup through the same SOS contract.
+// Flow contract: Personal links a wearable through a bounded Communication command, uploads a claims-first heart-rate Observation and Professional performs an incident-scoped lookup through the same SOS contract.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CommunicationClaim } from 'fhir-data-utils-ts';
 import { ObservationClaim, VitalSignCode, VitalSignUnit } from 'fhir-data-utils-ts/vital-sign-observations';
 import { GatewayRouteFormats } from '../dist/gateway-response-contract.js';
 import {
@@ -11,6 +12,39 @@ import {
   INCIDENT_DEVICE_WITHDRAW_EXAMPLE, INCIDENT_WEARABLE_LINK_EXAMPLE, INCIDENT_WEARABLE_SHARE_EXAMPLE,
 } from '../dist/gateway-resource-flow-examples.js';
 import { REPOSITORY_SAFE_EXAMPLES as safe } from '../dist/repository-privacy.js';
+
+test('accepts the exact wearable linking command and rejects additional authority or invalid device data', async () => {
+  const { IncidentWearableCommunicationReference, readIncidentWearableLinkCommand } = await import('../dist/incident-device-observation.js');
+  const deviceId = safe.wearableUuid;
+  const command = { operation: 'link', deviceId, label: '  SOSChain Vitals  ' };
+  assert.equal(IncidentWearableCommunicationReference, 'urn:soschain:operation:incident-wearable');
+  assert.deepEqual(readIncidentWearableLinkCommand(command), { operation: 'link', deviceId, label: 'SOSChain Vitals' });
+  for (const invalid of [
+    null, [], { ...command, subjectDid: safe.subjectCardProviders.humanIndexDid },
+    { ...command, operation: 'share' }, { ...command, deviceId: 'foreign' },
+    { ...command, label: ' ' }, { ...command, label: 'a'.repeat(121) },
+  ]) {
+    assert.throws(() => readIncidentWearableLinkCommand(invalid), TypeError);
+  }
+});
+
+test('writes a claims-only wearable link Bundle with a UTF-8 attachment', async () => {
+  const { buildIncidentWearableLinkBundle, INCIDENT_WEARABLE_LINK_SIGNED_BODY_EXAMPLE } = await import('../dist/incident-device-observation.js');
+  const bundle = buildIncidentWearableLinkBundle({
+    operationId: safe.resourceUuid, subjectDid: safe.didWeb, deviceId: safe.wearableUuid, label: ' Pulsómetro ',
+  });
+  const entries = bundle.data;
+  assert.equal(bundle.type, 'batch');
+  assert.equal(entries.length, 1);
+  assert.deepEqual(entries[0].request, { method: 'POST', url: 'Communication' });
+  assert.deepEqual(Object.keys(entries[0].resource), ['resourceType', 'meta']);
+  const claims = entries[0].resource.meta.claims;
+  assert.equal(claims[CommunicationClaim.Identifier], safe.resourceUuid);
+  assert.equal(claims[CommunicationClaim.Subject], safe.didWeb);
+  const payload = Buffer.from(claims[CommunicationClaim.ContentAttachmentData], 'base64').toString('utf8');
+  assert.deepEqual(JSON.parse(payload), { operation: 'link', deviceId: safe.wearableUuid, label: 'Pulsómetro' });
+  assert.equal(INCIDENT_WEARABLE_LINK_SIGNED_BODY_EXAMPLE.data.length, 1);
+});
 
 test('builds the capture through canonical vital-sign claims without an attester or native clinical fields', () => {
   const capture = INCIDENT_DEVICE_CAPTURE_EXAMPLE;
