@@ -19,6 +19,13 @@ test('personal imaging scope grants only the exact subject and import operations
   }
 });
 
+test('an encoded DID authority port survives the SMART scope round trip', () => {
+  const subject = `did:web:${safe.domain}%3A3200:subject`;
+  const scope = buildPersonalImagingStudyScope(subject);
+  assert.equal(parsePersonalImagingStudyScope(scope), subject);
+  assert.throws(() => buildPersonalImagingStudyScope(`did:web:${safe.domain}%X0:subject`));
+});
+
 test('personal imaging route and claims-first example use the canonical resource', () => {
   const base = buildPersonalImagingStudyPath({ tenantId: safe.tenantId, jurisdiction: 'CA', sector: 'health-care' });
   assert.match(base, /\/v1\/health-care\/individual\/org\.hl7\.fhir\.api\/ImagingStudy$/u);
