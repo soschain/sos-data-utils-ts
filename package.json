@@ -7,6 +7,10 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
+    "./personal-imaging-study-contract": {
+      "types": "./dist/personal-imaging-study-contract.d.ts",
+      "default": "./dist/personal-imaging-study-contract.js"
+    },
     "./insurance-coverage-bundle": {
       "types": "./dist/insurance-coverage-bundle.d.ts",
       "default": "./dist/insurance-coverage-bundle.js"
