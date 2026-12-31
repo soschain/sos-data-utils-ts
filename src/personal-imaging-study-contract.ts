@@ -26,17 +26,21 @@ export function buildPersonalImagingStudyPath(input: Readonly<{ tenantId: string
 }
 
 const scopeHead = `organization/${ResourceTypesFhirR4.ImagingStudy}.crus?`;
-const subjectDidPattern = /^did:web:[^\s/?#&%*]{1,1015}$/u;
+const subjectDidPattern = /^did:web:(?:[A-Za-z0-9.:_-]|%[0-9A-Fa-f]{2})+$/u;
+
+export function isPersonalImagingStudySubject(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 1023 && subjectDidPattern.test(value);
+}
 
 export function buildPersonalImagingStudyScope(subject: string): string {
-  if (!subjectDidPattern.test(subject)) throw new TypeError('An exact subject DID is required.');
+  if (!isPersonalImagingStudySubject(subject)) throw new TypeError('An exact subject DID is required.');
   return `${scopeHead}${new URLSearchParams({ subject })}`;
 }
 
 export function parsePersonalImagingStudyScope(scope: unknown): string | undefined {
   if (typeof scope !== 'string' || !scope.startsWith(scopeHead)) return undefined;
   const subject = new URLSearchParams(scope.slice(scopeHead.length)).get('subject');
-  if (!subject || !subjectDidPattern.test(subject)) return undefined;
+  if (!isPersonalImagingStudySubject(subject)) return undefined;
   return scope === buildPersonalImagingStudyScope(subject) ? subject : undefined;
 }
 

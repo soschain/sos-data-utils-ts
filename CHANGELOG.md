@@ -4,6 +4,7 @@
 ## Unreleased
 
 - Define the personal ImagingStudy import routes, exact subject-pinned permission and claims-first DICOM manifest example shared by Gateway and personal clients.
+- Preserve percent-encoded subject DID authority ports in personal ImagingStudy grants, while rejecting malformed escapes.
 
 ## 0.8.18 - 2026-12-30
 
