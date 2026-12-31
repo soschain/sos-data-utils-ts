@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Define the personal ImagingStudy import routes, exact subject-pinned permission and claims-first DICOM manifest example shared by Gateway and personal clients.
+
 ## 0.8.18 - 2026-12-30
 
 - Define a bounded signed incident wearable command for recording one claims-first Observation without supplying grant authority.
