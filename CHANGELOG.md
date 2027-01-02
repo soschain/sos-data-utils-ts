@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Define the claims-first Communication registration attachment for one or more confirmed personal DICOM imports.
+
 ## 0.8.19 - 2026-12-31
 
 - Define the personal ImagingStudy import routes, exact subject-pinned permission and claims-first DICOM manifest example shared by Gateway and personal clients.
